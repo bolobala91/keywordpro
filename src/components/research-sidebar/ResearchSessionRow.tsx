@@ -50,8 +50,8 @@ export function ResearchSessionRow({
         className={cn(
           'relative inline-flex size-10 items-center justify-center rounded-lg transition',
           isActive
-            ? 'bg-white/[0.09] text-[#F4F1EA]'
-            : 'text-[#B8B1A7] hover:bg-white/[0.06] hover:text-[#F4F1EA]',
+            ? 'bg-foreground/[0.09] text-foreground'
+            : 'text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground',
         )}
         onClick={onClick}
         title={session.title}
@@ -73,13 +73,13 @@ export function ResearchSessionRow({
       className={cn(
         'group/research flex h-8 w-full items-center rounded-md text-sm transition',
         isActive
-          ? 'bg-white/[0.08] text-[#F4F1EA]'
-          : 'bg-transparent text-[#C8C2B8] hover:bg-white/[0.055] hover:text-[#F4F1EA]',
+          ? 'bg-foreground/[0.08] text-foreground'
+          : 'bg-transparent text-foreground hover:bg-foreground/[0.055] hover:text-foreground',
       )}
     >
       {isEditing ? (
         <input
-          className="min-w-0 flex-1 rounded-md border border-[#F2A65A]/50 bg-[#1D1D1C] px-2 py-0.5 text-[#F4F1EA] text-sm outline-none"
+          className="min-w-0 flex-1 rounded-md border border-research-accent/50 bg-field px-2 py-0.5 text-foreground text-sm outline-none"
           onBlur={commitRename}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
@@ -115,12 +115,12 @@ export function ResearchSessionRow({
       {isEditing ? null : (
         <div className="flex shrink-0 items-center gap-0.5 pr-1 opacity-0 transition-opacity group-focus-within/research:opacity-100 group-hover/research:opacity-100">
           {isRunning ? (
-            <Loader2 className="mr-1 size-3.5 animate-spin text-[#C8C2B8]" />
+            <Loader2 className="mr-1 size-3.5 animate-spin text-foreground" />
           ) : null}
           {onRename ? (
             <button
               aria-label="Rename research chat"
-              className="inline-flex size-6 items-center justify-center rounded-md text-[#9F9A92] transition hover:bg-white/10 hover:text-[#F4F1EA]"
+              className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition hover:bg-foreground/10 hover:text-foreground"
               onClick={(event) => {
                 event.stopPropagation();
                 setDraft(session.title);
@@ -136,7 +136,7 @@ export function ResearchSessionRow({
               aria-label={
                 session.isPinned ? 'Unpin research chat' : 'Pin research chat'
               }
-              className="inline-flex size-6 items-center justify-center rounded-md text-[#9F9A92] transition hover:bg-white/10 hover:text-[#F4F1EA]"
+              className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition hover:bg-foreground/10 hover:text-foreground"
               onClick={(event) => {
                 event.stopPropagation();
                 onTogglePin();
@@ -153,7 +153,7 @@ export function ResearchSessionRow({
           {onDelete ? (
             <button
               aria-label="Delete research chat"
-              className="inline-flex size-6 items-center justify-center rounded-md text-[#9F9A92] transition hover:bg-red-500/12 hover:text-red-200"
+              className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition hover:bg-red-500/12 hover:text-negative"
               onClick={(event) => {
                 event.stopPropagation();
                 onDelete();

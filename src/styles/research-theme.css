@@ -1,0 +1,59 @@
+/* Shared research surfaces and status colors, including portalled controls. */
+@theme inline {
+  --color-panel: var(--research-panel);
+  --color-field: var(--research-field);
+  --color-raised: var(--research-raised);
+  --color-composer: var(--research-composer);
+  --color-subtle: var(--research-subtle);
+  --color-faint: var(--research-faint);
+  --color-research-accent: var(--research-accent);
+  --color-research-accent-hover: var(--research-accent-hover);
+  --color-on-accent: var(--research-on-accent);
+  --color-selected: var(--research-selected);
+  --color-on-selected: var(--research-on-selected);
+  --color-positive: var(--research-positive);
+  --color-negative: var(--research-negative);
+  --color-warning: var(--research-warning);
+  --color-info: var(--research-info);
+  --color-purple: var(--research-purple);
+}
+
+:root {
+  --research-panel: #ffffff;
+  --research-field: #f5f4f0;
+  --research-raised: #f0eee9;
+  --research-composer: #ffffff;
+  --research-subtle: #70685f;
+  --research-faint: #746d64;
+  --research-accent: #a95209;
+  --research-accent-hover: #8c4307;
+  --research-on-accent: #ffffff;
+  --research-selected: #332e28;
+  --research-on-selected: #ffffff;
+  --research-positive: #247348;
+  --research-negative: #b24131;
+  --research-warning: #946015;
+  --research-info: #286ca6;
+  --research-purple: #7952a3;
+  --research-chart-grid: rgba(28, 25, 23, 0.10);
+}
+
+.dark {
+  --research-panel: #1a1a19;
+  --research-field: #1d1d1c;
+  --research-raised: #252524;
+  --research-composer: #262625;
+  --research-subtle: #7d7870;
+  --research-faint: #5e5a54;
+  --research-accent: #f2a65a;
+  --research-accent-hover: #f4b46e;
+  --research-on-accent: #17120d;
+  --research-selected: #ede7dc;
+  --research-on-selected: #171512;
+  --research-positive: #6fbf8b;
+  --research-negative: #e08a7a;
+  --research-warning: #e8b673;
+  --research-info: #7fa8d9;
+  --research-purple: #b79bd6;
+  --research-chart-grid: rgba(255, 255, 255, 0.07);
+}

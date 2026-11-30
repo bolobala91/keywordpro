@@ -424,7 +424,7 @@ export function DashboardHeader({
   }, [checkFit]);
 
   return (
-    <header className="sticky top-0 z-40 flex h-(--header-height) shrink-0 items-center gap-2 bg-[#1F1F1F] transition-[width,height] ease-linear after:pointer-events-none after:absolute after:bottom-0 after:left-0 after:z-50 after:h-px after:w-[calc(100%+var(--workspace-native-scrollbar-clip,0px))] after:bg-[#3B3935] after:content-[''] group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">
+    <header className="sticky top-0 z-40 flex h-(--header-height) shrink-0 items-center gap-2 bg-background transition-[width,height] ease-linear after:pointer-events-none after:absolute after:bottom-0 after:left-0 after:z-50 after:h-px after:w-[calc(100%+var(--workspace-native-scrollbar-clip,0px))] after:bg-border after:content-[''] group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">
       <div className="flex w-full items-center gap-1 pl-4 pr-2 lg:gap-2 lg:pl-6 lg:pr-2">
         <SidebarTrigger className="-ml-1 cursor-pointer" />
         <Separator

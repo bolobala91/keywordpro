@@ -53,6 +53,13 @@ export function ResultPanel({ response }: { response: unknown }) {
     );
   }
 
+  if (Array.isArray(results) && results.length === 0) {
+    return <div className="rounded-2xl border border-foreground/8 bg-panel p-4 text-sm text-muted-foreground">
+      No keywords returned. Try different keywords or targeting.
+      <ExportBar cost={cost} endpointType={endpointType} raw={raw} rows={[]} visibleColumns={[]} />
+    </div>;
+  }
+
   if (isRecord(results)) {
     return (
       <ObjectResultView
@@ -65,7 +72,7 @@ export function ResultPanel({ response }: { response: unknown }) {
   }
 
   return (
-    <div className="rounded-2xl border border-white/8 bg-[#1A1A19]">
+    <div className="rounded-2xl border border-foreground/8 bg-panel">
       <ExportBar
         cost={cost}
         endpointType={endpointType}
@@ -73,7 +80,7 @@ export function ResultPanel({ response }: { response: unknown }) {
         rows={[]}
         visibleColumns={[]}
       />
-      <pre className="max-h-[320px] overflow-auto whitespace-pre-wrap break-words p-3 text-[#9F9A92] text-[11px] leading-5">
+      <pre className="max-h-[320px] overflow-auto whitespace-pre-wrap break-words p-3 text-muted-foreground text-[11px] leading-5">
         {JSON.stringify(results ?? response, null, 2)}
       </pre>
     </div>
@@ -120,7 +127,7 @@ function ObjectResultView({
   }
 
   return (
-    <div className="rounded-2xl border border-white/8 bg-[#1A1A19]">
+    <div className="rounded-2xl border border-foreground/8 bg-panel">
       <ExportBar
         cost={cost}
         endpointType={endpointType}
@@ -131,14 +138,14 @@ function ObjectResultView({
 
       <div className="grid gap-3 p-3">
         {prose ? (
-          <div className="whitespace-pre-wrap rounded-xl border border-white/8 bg-[#151514] px-3 py-2.5 text-[#D7D1C8] text-xs leading-6">
+          <div className="whitespace-pre-wrap rounded-xl border border-foreground/8 bg-panel px-3 py-2.5 text-foreground text-xs leading-6">
             {prose}
           </div>
         ) : null}
 
         {citations.length > 0 ? (
           <div className="grid gap-1">
-            <div className="text-[#7D7870] text-[10px] uppercase tracking-[0.1em]">
+            <div className="text-subtle text-[10px] uppercase tracking-[0.1em]">
               {citations.length} sources
             </div>
             <ol className="grid gap-1">
@@ -153,10 +160,10 @@ function ObjectResultView({
                     className="flex items-baseline gap-2 text-[11px]"
                     key={`${url ?? title}-${index}`}
                   >
-                    <span className="tabular-nums text-[#5E5A54]">{index + 1}</span>
+                    <span className="tabular-nums text-faint">{index + 1}</span>
                     {url ? (
                       <a
-                        className="min-w-0 flex-1 truncate text-[#9FBEDE] transition hover:text-[#C3D8EF] hover:underline"
+                        className="min-w-0 flex-1 truncate text-info transition hover:text-info/80 hover:underline"
                         href={url}
                         rel="noopener noreferrer"
                         target="_blank"
@@ -164,12 +171,12 @@ function ObjectResultView({
                         {title}
                       </a>
                     ) : (
-                      <span className="min-w-0 flex-1 truncate text-[#D7D1C8]">
+                      <span className="min-w-0 flex-1 truncate text-foreground">
                         {title}
                       </span>
                     )}
                     {typeof citation.domain === 'string' ? (
-                      <span className="shrink-0 text-[#5E5A54]">
+                      <span className="shrink-0 text-faint">
                         {citation.domain}
                       </span>
                     ) : null}
@@ -184,11 +191,11 @@ function ObjectResultView({
           <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
             {scalars.map(([key, value]) => (
               <div
-                className="flex items-baseline justify-between gap-3 border-white/5 border-b py-1"
+                className="flex items-baseline justify-between gap-3 border-foreground/5 border-b py-1"
                 key={key}
               >
-                <span className="text-[#7D7870] text-[11px]">{labelize(key)}</span>
-                <span className="truncate text-[#D7D1C8] text-[11px]">
+                <span className="text-subtle text-[11px]">{labelize(key)}</span>
+                <span className="truncate text-foreground text-[11px]">
                   {genericCell(value)}
                 </span>
               </div>
@@ -198,13 +205,13 @@ function ObjectResultView({
 
         {structures.map(([key, value]) => (
           <details key={key}>
-            <summary className="cursor-pointer text-[#8E8880] text-[11px] transition hover:text-[#EDE7DC]">
+            <summary className="cursor-pointer text-muted-foreground text-[11px] transition hover:text-foreground">
               {labelize(key)}
-              <span className="ml-1.5 text-[#5E5A54]">
+              <span className="ml-1.5 text-faint">
                 {Array.isArray(value) ? `${value.length} items` : 'object'}
               </span>
             </summary>
-            <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-[#111110] p-2 text-[#9F9A92] text-[10px] leading-4">
+            <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-panel p-2 text-muted-foreground text-[10px] leading-4">
               {JSON.stringify(value, null, 2)}
             </pre>
           </details>

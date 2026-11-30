@@ -23,7 +23,7 @@ export function Sparkline({
   width?: number;
 }) {
   if (values.length < 2) {
-    return <span className="text-[#5E5A54] text-xs">-</span>;
+    return <span className="text-faint text-xs">-</span>;
   }
 
   const max = Math.max(...values);
@@ -42,7 +42,7 @@ export function Sparkline({
   });
 
   const rising = values[values.length - 1] >= values[0];
-  const stroke = rising ? '#6FBF8B' : '#E08A7A';
+  const stroke = rising ? 'var(--research-positive)' : 'var(--research-negative)';
   const lastPoint = points[points.length - 1].split(',');
 
   return (
@@ -78,28 +78,28 @@ export function MeterBar({
   tone?: 'neutral' | 'difficulty';
   value: number | null;
 }) {
-  if (value === null) return <span className="text-[#5E5A54]">-</span>;
+  if (value === null) return <span className="text-faint">-</span>;
 
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
   // Difficulty reads the opposite way round to most measures: high is bad.
   const fill =
     tone === 'difficulty'
       ? pct >= 67
-        ? 'bg-[#E08A7A]'
+        ? 'bg-negative'
         : pct >= 34
-          ? 'bg-[#E8B673]'
-          : 'bg-[#6FBF8B]'
-      : 'bg-[#8E8880]';
+          ? 'bg-warning'
+          : 'bg-positive'
+      : 'bg-muted-foreground';
 
   return (
     <span className="flex items-center gap-1.5">
-      <span className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-white/10">
+      <span className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-foreground/10">
         <span
           className={cn('block h-full rounded-full', fill)}
           style={{ width: `${pct}%` }}
         />
       </span>
-      <span className="tabular-nums text-[11px] text-[#C9C4BC]">
+      <span className="tabular-nums text-[11px] text-foreground">
         {Math.round(value)}
       </span>
     </span>

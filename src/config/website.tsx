@@ -12,7 +12,7 @@ export const websiteConfig: WebsiteConfig = {
   ui: {
     mode: {
       defaultMode: 'dark',
-      enableSwitch: false,
+      enableSwitch: true,
     },
   },
   metadata: {

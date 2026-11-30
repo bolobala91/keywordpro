@@ -1,6 +1,13 @@
 'use client';
 
 import { saveResearchRunAction } from '@/actions/research-session-actions';
+import { runKeywordPlannerAction } from '@/actions/google-keyword-planner-actions';
+import { GoogleAdsOptions } from './google-ads-options';
+import { DEFAULT_GOOGLE_ADS_OPTIONS, googleAdsInputIssue, googleAdsResearchResult, researchSourceIdentity, type GoogleAdsResearchOptions } from '@/lib/research/google-ads-research';
+import { parseKeywordList } from '@/lib/research/google-ads-targeting';
+import { suggestionInputIssue, SUGGESTION_ENDPOINT } from '@/lib/research/keyword-suggestions';
+import { useKeywordSuggestions } from './use-keyword-suggestions';
+import { KeywordSuggestions } from './keyword-suggestions';
 import { EndpointTabs } from '@/components/research-console/EndpointTabs';
 import { Loading } from '@/components/ui/circle-unique-load';
 import { bundleTypes } from '@/lib/research/keyword-bundle';
@@ -84,6 +91,7 @@ import {
   SlidersHorizontal,
   type LucideIcon,
   ServerOff,
+  Sparkles,
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useRouter } from 'next/navigation';
@@ -456,6 +464,7 @@ export function ResearchConsole({
   initialTab,
   initialFilters = DEFAULT_RESEARCH_FILTERS,
   initialEndpointSelection,
+  initialProvider,
   initialResults,
   isExternallyRunning = false,
   className,
@@ -468,6 +477,7 @@ export function ResearchConsole({
   initialTab?: ResearchTab;
   initialFilters?: ResearchFilters;
   initialEndpointSelection?: ResearchEndpointSelection | null;
+  initialProvider?: ResearchProvider;
   /** Cached results from a saved session, replayed without spending anything. */
   initialResults?: EndpointRunResult[];
   isExternallyRunning?: boolean;
@@ -485,11 +495,31 @@ export function ResearchConsole({
     string | null
   >(researchSessionId ?? null);
   const [input, setInput] = useState(() => {
+    if (initialEndpointSelection?.providers?.includes('google_ads') && initialEndpointSelection.googleAds?.keywordText !== undefined) {
+      return initialEndpointSelection.googleAds.keywordText;
+    }
     const value = initialInput?.trim();
     if (value) return value;
     return mode === 'marketing' ? 'canva alternatives' : '';
   });
   const [filters, setFilters] = useState(initialFilters);
+  const restoredProvider = initialEndpointSelection?.providers?.includes('google_ads')
+    ? 'google_ads' : initialProvider ?? 'dataforseo';
+  const [provider, setProvider] = useState<ResearchProvider>(restoredProvider);
+  const [googleAdsOptions, setGoogleAdsOptions] = useState<GoogleAdsResearchOptions>(() => ({
+    ...DEFAULT_GOOGLE_ADS_OPTIONS, ...initialEndpointSelection?.googleAds,
+  }));
+  const isGoogleAds = provider === 'google_ads';
+  const [keywordDiscovery, setKeywordDiscovery] = useState(initialEndpointSelection?.keywordDiscovery ?? false);
+  const isDiscovery = isGoogleAds ? googleAdsOptions.mode === 'ideas' : keywordDiscovery;
+  const sourceIdentity = researchSourceIdentity(provider, googleAdsOptions) + (!isGoogleAds && keywordDiscovery ? JSON.stringify(['discovery', filters.location, filters.language]) : '');
+  const activeSourceRef = useRef(sourceIdentity);
+  useEffect(() => {
+    if (initialProvider || initialEndpointSelection || researchSessionId || initialResults?.length) return;
+    try {
+      if (localStorage.getItem('keyword-pro:research-provider') === 'google_ads') setProvider('google_ads');
+    } catch { /* Storage is optional. */ }
+  }, [initialProvider, initialEndpointSelection, researchSessionId, initialResults]);
   const [endpointState, setEndpointState] = useState<EndpointUiState>(() => {
     // The first render must match the server exactly, so it cannot read
     // localStorage. The stored selection is applied in an effect below;
@@ -500,6 +530,7 @@ export function ResearchConsole({
       restoreStored: false,
     });
     if (!initialResults || initialResults.length === 0) return base;
+    if (restoredProvider === 'google_ads') return { ...base, results: initialResults };
     // Reopening a saved search: show what was cached, and preselect the same
     // endpoints so re-running repeats the batch.
     const restoredType = initialResults[0]?.type ?? base.endpointType;
@@ -582,8 +613,8 @@ export function ResearchConsole({
   const [advancedMode, setAdvancedMode] = useState(false);
 
   useEffect(() => {
-    setAdvancedMode(readStoredAdvancedMode());
-  }, []);
+    setAdvancedMode(initialEndpointSelection?.keywordDiscovery ? false : readStoredAdvancedMode());
+  }, [initialEndpointSelection?.keywordDiscovery]);
   const isBusy = isRunning || endpointState.isRunning || isExternallyRunning;
   const isEndpointBusy = endpointState.isRunning;
   const selectedEndpoint = getEndpointByType(endpointState.endpointType);
@@ -608,7 +639,7 @@ export function ResearchConsole({
   // button has to price the bundle rather than the selection. Without this a
   // keyword and the Enter key spent around fifty cents with nothing on screen
   // to say so.
-  const bundleMode = !advancedMode && commandMode === 'keyword';
+  const bundleMode = !isGoogleAds && !keywordDiscovery && !advancedMode && commandMode === 'keyword';
   const bundleEndpointTypes = useMemo(
     () => bundleTypes(filters.location, filters.language),
     [filters.language, filters.location],
@@ -624,10 +655,10 @@ export function ResearchConsole({
   const batchCents = useMemo(
     () =>
       estimateBatchCents(
-        bundleMode ? bundleEndpointTypes : endpointState.selectedTypes,
+        isDiscovery ? [SUGGESTION_ENDPOINT] : bundleMode ? bundleEndpointTypes : endpointState.selectedTypes,
         (type) => getEndpointByType(type),
       ),
-    [bundleEndpointTypes, bundleMode, endpointState.selectedTypes],
+    [bundleEndpointTypes, bundleMode, endpointState.selectedTypes, isDiscovery],
   );
   const runCallCount = bundleMode
     ? bundleEndpointTypes.length
@@ -647,7 +678,9 @@ export function ResearchConsole({
   // In bundle mode the selection is irrelevant: the only thing the run needs
   // is a keyword. Gating on the selected endpoint's inputs would let an
   // unrelated stored selection disable a search the user can plainly perform.
-  const endpointReady = bundleMode
+  const plannerInputIssue = googleAdsInputIssue(input, googleAdsOptions);
+  const discoveryInputIssue = suggestionInputIssue({ provider, seed: input, filters, googleAds: googleAdsOptions });
+  const endpointReady = isDiscovery ? discoveryInputIssue === null : isGoogleAds ? plannerInputIssue === null : bundleMode
     ? bundleEndpointTypes.length > 0 &&
       Boolean(
         String(
@@ -661,7 +694,7 @@ export function ResearchConsole({
   // Say why Run is unavailable rather than just greying it out.
   const missingInputsHint = endpointReady
     ? null
-    : bundleMode
+    : isDiscovery ? discoveryInputIssue : isGoogleAds ? plannerInputIssue : bundleMode
       ? bundleEndpointTypes.length === 0
         ? 'Choose a valid country and language pair.'
         : 'Type a keyword first.'
@@ -675,7 +708,7 @@ export function ResearchConsole({
    * noise; only the price is meaningful, and only once there is a keyword to
    * spend it on. An empty box quotes nothing.
    */
-  const runCostLabel = bundleMode
+  const runCostLabel = isGoogleAds ? null : isDiscovery ? formatCents(batchCents) : bundleMode
     ? endpointReady
       ? formatCents(batchCents)
       : null
@@ -718,13 +751,18 @@ export function ResearchConsole({
       formatSimpleFieldValue(effectiveEndpointInputs[storedField])
     );
   })();
-  const chatTextareaValue = simpleEndpointField
+  const chatTextareaValue = isGoogleAds || isDiscovery ? input : simpleEndpointField
     ? simpleRawMatchesStored
       ? (simpleRawText ?? '')
       : (simpleEndpointValue ?? '')
     : input;
-  const chatTextareaPlaceholder = simpleEndpointField
-    ? simpleFieldPlaceholder(simpleEndpointField) ?? commandModeOption.placeholder
+  const [isComposing, setIsComposing] = useState(false);
+  const suggestions = useKeywordSuggestions({
+    provider, seed: chatTextareaValue, filters, googleAds: googleAdsOptions,
+  }, !isBusy && !isComposing && isDiscovery);
+  const chatTextareaPlaceholder = isDiscovery ? 'Enter a seed keyword to discover related keywords…' : isGoogleAds
+    ? 'Enter keywords, separated by commas or new lines' : simpleEndpointField
+    ? (simpleFieldPlaceholder(simpleEndpointField) ?? commandModeOption.placeholder)
     : commandModeOption.placeholder;
   const animatedPlaceholder = useTypewriter(chatTextareaPlaceholder);
   // Active-endpoint label shown as a passive tag in the chat footer.
@@ -741,13 +779,14 @@ export function ResearchConsole({
   })();
   const endpointSelection = useMemo(
     () =>
-      buildEndpointSelection({
+      ({ ...buildEndpointSelection({
         sources: selectedSources,
         format: initialEndpointSelection?.format ?? 'dashboard',
         category: initialEndpointSelection?.category ?? categoryForMode(commandMode),
         options: endpointOptions,
-      }),
+      }), providers: [provider], keywordDiscovery: !isGoogleAds && keywordDiscovery, ...(isGoogleAds ? { googleAds: { ...googleAdsOptions, keywordText: input } } : {}) }),
     [
+      provider, isGoogleAds, googleAdsOptions, input, keywordDiscovery,
       commandMode,
       endpointOptions,
       initialEndpointSelection?.category,
@@ -781,7 +820,7 @@ export function ResearchConsole({
 
     window.addEventListener('keydown', handleShortcut);
     return () => window.removeEventListener('keydown', handleShortcut);
-  }, [filters]);
+  }, [filters, isBusy]);
 
   // A stored or defaulted subcategory can point at a pill the current mode no
   // longer renders, which strands the selection and leaves the row looking
@@ -849,9 +888,25 @@ export function ResearchConsole({
   );
 
   function handleAdvancedToggle() {
+    suggestions.dismiss();
     const next = !advancedMode;
+    if (next) setKeywordDiscovery(false);
     setAdvancedMode(next);
     persistAdvancedMode(next);
+  }
+
+  function handleProviderChange(next: ResearchProvider) {
+    if (isBusy || runningRef.current || next === provider) return;
+    suggestions.dismiss();
+    const text = chatTextareaValue;
+    setInput(text);
+    setSimpleRawText(text);
+    setProvider(next);
+    try { localStorage.setItem('keyword-pro:research-provider', next); } catch { /* Storage is optional. */ }
+    const base = createEndpointUiState({ filters, mode: commandMode });
+    setEndpointState({ ...base, inputs: { ...base.inputs, keyword: text, keywords: parseKeywordList(text) } });
+    setError(null);
+    setEndpointStatusText(null);
   }
 
   function handleCommandModeSelect(nextMode: CommandMode) {
@@ -859,7 +914,7 @@ export function ResearchConsole({
     // false while the loop kept spending, which both re-enabled Run (letting a
     // second batch run concurrently) and left runningRef stuck true (making
     // the next simple-mode search a silent no-op).
-    if (isBusy) return;
+    if (isBusy || runningRef.current) return;
     // The tab, its keyboard shortcut and any stored preference all land here.
     if (isLockedMode(nextMode)) return;
     const nextOption = COMMAND_MODE_OPTIONS[nextMode];
@@ -979,6 +1034,17 @@ export function ResearchConsole({
     }));
   }
 
+  function updateComposerText(value: string) {
+    setInput(value);
+    if (!isGoogleAds && batchSimpleField) {
+      setSimpleRawText(value);
+      const next = { ...effectiveEndpointInputs };
+      for (const field of batchSimpleField.covered) next[field] = parseSimpleFieldValue(field, value);
+      if (batchSimpleField.covered.includes('url')) next.url_scheme_assumed = !/^https?:\/\//i.test(value.trim());
+      handleEndpointInputsChange(next);
+    }
+  }
+
   function handleTargetingChange(nextFilters: ResearchFilters) {
     setFilters(nextFilters);
     persistEndpointTargeting({
@@ -1019,6 +1085,7 @@ export function ResearchConsole({
    */
   function sessionIdForRun(runInput: string): string | null {
     if (!activeResearchSessionId) return null;
+    if (activeSourceRef.current !== sourceIdentity) return null;
     return runInput.trim().toLowerCase() === activeInputRef.current.trim().toLowerCase()
       ? activeResearchSessionId
       : null;
@@ -1035,7 +1102,7 @@ export function ResearchConsole({
   async function persistRun(
     runInput: string,
     results: EndpointRunResult[],
-  ): Promise<void> {
+  ): Promise<boolean> {
     try {
       const saved = await saveResearchRunAction({
         sessionId: sessionIdForRun(runInput),
@@ -1052,18 +1119,21 @@ export function ResearchConsole({
         toast.error(
           'Results are on screen but could not be saved. Copy or export them before leaving.',
         );
-        return;
+        return false;
       }
       activeInputRef.current = runInput;
+      activeSourceRef.current = sourceIdentity;
       if (savedId !== activeResearchSessionId) {
         setActiveResearchSessionId(savedId);
         router.replace(`${Routes.KeywordPro}/research/${savedId}`);
       }
       window.dispatchEvent(new Event('keyword-pro:refresh-research'));
+      return true;
     } catch {
       toast.error(
         'Results are on screen but could not be saved. Copy or export them before leaving.',
       );
+      return false;
     }
   }
 
@@ -1359,8 +1429,62 @@ export function ResearchConsole({
     }
   }
 
+  async function runGoogleAdsResearch() {
+    if (runningRef.current) return;
+    if (plannerInputIssue) {
+      setEndpointState((state) => ({ ...state, error: plannerInputIssue }));
+      return;
+    }
+    runningRef.current = true;
+    setEndpointState((state) => ({ ...state, isRunning: true, results: [], error: null }));
+    setEndpointStatusText('Fetching Google Ads keyword data…');
+    try {
+      const response = await runKeywordPlannerAction({
+        ...googleAdsOptions,
+        limit: googleAdsOptions.mode === 'ideas' ? googleAdsOptions.limit : DEFAULT_GOOGLE_ADS_OPTIONS.limit,
+        keywords: parseKeywordList(input),
+        url: googleAdsOptions.mode === 'ideas' ? googleAdsOptions.url?.trim() || null : null,
+      });
+      if (abandonedRef.current) return;
+      const data = response?.data;
+      if (!data) throw new Error(response?.serverError?.error || 'Google Ads could not complete the request. Check the input and Connections settings.');
+      if (!data.success) throw new Error(data.error);
+      const runInput = input.trim() || googleAdsOptions.url?.trim() || '';
+      const result = googleAdsResearchResult(data, runInput);
+      setEndpointState((state) => ({ ...state, results: [result], error: null }));
+      await persistRun(runInput, [result]);
+    } catch (caught) {
+      if (!abandonedRef.current) setEndpointState((state) => ({ ...state,
+        error: caught instanceof Error ? caught.message : 'Google Ads request failed.',
+      }));
+    } finally {
+      runningRef.current = false;
+      if (!abandonedRef.current) {
+        setEndpointState((state) => ({ ...state, isRunning: false }));
+        setEndpointStatusText(null);
+      }
+    }
+  }
+
+  async function saveSuggestions() {
+    if (runningRef.current || !suggestions.result) return;
+    const result = suggestions.result;
+    runningRef.current = true;
+    setEndpointState((state) => ({ ...state, isRunning: true, results: [result], error: null }));
+    try {
+      const saved = await persistRun(input.trim() || googleAdsOptions.url?.trim() || '', [result]);
+      if (saved) suggestions.dismiss();
+    } finally {
+      runningRef.current = false;
+      if (!abandonedRef.current) setEndpointState((state) => ({ ...state, isRunning: false }));
+    }
+  }
+
   async function runResearch() {
-    if (isBusy) return;
+    if (isBusy || runningRef.current) return;
+    if (isDiscovery) { suggestions.show(); return; }
+    suggestions.dismiss();
+    if (isGoogleAds) { await runGoogleAdsResearch(); return; }
 
     // Advanced off means the user picked nothing, so the bundle decides.
     if (!advancedMode && commandMode === 'keyword') {
@@ -1389,13 +1513,14 @@ export function ResearchConsole({
     // to top-aligned flow so a long report reads from its first row.
     const isConsoleEmpty =
       !isBusy &&
+      !suggestions.open &&
       !error &&
       !endpointState.error &&
       endpointState.results.length === 0;
     return (
       <div
         className={cn(
-          'relative flex h-full min-h-[calc(100dvh-var(--header-height))] w-full flex-1 flex-col overflow-hidden bg-[#1F1F1F]',
+          'relative flex h-full min-h-[calc(100dvh-var(--header-height))] w-full flex-1 flex-col overflow-hidden bg-background',
           className,
         )}
       >
@@ -1427,34 +1552,24 @@ export function ResearchConsole({
                     className="flex w-full flex-col items-center"
                     style={{ maxWidth: 'var(--console-measure)' }}
                   >
-                  <h1 className="text-balance px-2 font-normal text-[#EDE7DC] text-[clamp(1.35rem,4.4vw,2.55rem)] leading-[1.12] tracking-normal">
+                  <h1 className="text-balance px-2 font-normal text-foreground text-[clamp(1.35rem,4.4vw,2.55rem)] leading-[1.12] tracking-normal">
                     {heading}
                   </h1>
 
-                  <div className="mt-[clamp(1.25rem,3vh,1.75rem)] w-full rounded-[clamp(20px,2.5vw,30px)] border border-white/10 bg-[#262625] p-3 text-left shadow-[0_18px_54px_rgba(0,0,0,0.18),inset_0_1px_0_rgba(255,255,255,0.045)] sm:p-4">
+                  <div className="mt-[clamp(1.25rem,3vh,1.75rem)] w-full rounded-[clamp(20px,2.5vw,30px)] border border-foreground/10 bg-composer p-3 text-left shadow-[0_18px_54px_rgba(0,0,0,0.18),inset_0_1px_0_rgba(255,255,255,0.045)] sm:p-4">
                     <textarea
-                      className="h-[clamp(56px,9vh,78px)] max-h-[190px] w-full resize-none bg-transparent px-2 pt-1 text-[#F4F4F5] text-base leading-7 outline-none placeholder:text-white/35 focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 sm:text-lg"
+                      aria-label="Research keywords"
+                      disabled={isBusy}
+                      className="h-[clamp(56px,9vh,78px)] max-h-[190px] w-full resize-none bg-transparent px-2 pt-1 text-foreground text-base leading-7 outline-none placeholder:text-foreground/35 focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 sm:text-lg"
+                      onCompositionStart={() => setIsComposing(true)}
+                      onCompositionEnd={() => setIsComposing(false)}
                       onChange={(event) => {
-                        const value = event.target.value;
-                        if (batchSimpleField) {
-                          setSimpleRawText(value);
-                          // One keystroke, every shape the batch needs: a
-                          // string for `keyword`, an array for `keywords`.
-                          const next = { ...effectiveEndpointInputs };
-                          for (const field of batchSimpleField.covered) {
-                            next[field] = parseSimpleFieldValue(field, value);
-                          }
-                          // A bare domain gets https assumed; remembered so a
-                          // page-level call can fall back to http.
-                          if (batchSimpleField.covered.includes('url')) {
-                            next.url_scheme_assumed = !/^https?:\/\//i.test(value.trim());
-                          }
-                          handleEndpointInputsChange(next);
-                        } else {
-                          setInput(value);
-                        }
+                        updateComposerText(event.target.value);
+                        suggestions.inputChanged();
                       }}
                       onKeyDown={(event) => {
+                        if (event.nativeEvent.isComposing) return;
+                        if (event.key === 'Escape') { suggestions.dismiss(); return; }
                         if (event.key === 'Enter' && !event.shiftKey) {
                           event.preventDefault();
                           runResearch();
@@ -1464,7 +1579,18 @@ export function ResearchConsole({
                       value={chatTextareaValue}
                     />
 
-                    <div className="mt-3 flex flex-col gap-3 border-white/8 border-t px-1 pt-3">
+                    {(isGoogleAds || !advancedMode) && <div className="mt-2 flex flex-wrap items-center gap-2 px-2 text-xs text-muted-foreground">
+                      {!isGoogleAds && <label className="flex items-center gap-2">Research mode
+                        <select aria-label="Research mode" value={keywordDiscovery ? 'ideas' : 'report'} disabled={isBusy}
+                          className="h-8 rounded-lg border border-border bg-field px-2 text-foreground"
+                          onChange={(event) => { suggestions.dismiss(); setKeywordDiscovery(event.target.value === 'ideas'); }}>
+                          <option value="report">Full keyword report</option><option value="ideas">Keyword suggestions</option>
+                        </select>
+                      </label>}
+                      {isDiscovery && <span>{isGoogleAds ? 'Related keywords load after a typing pause. Uses Google Ads quota.' : 'Discover up to 100 related keywords with search metrics.'}</span>}
+                    </div>}
+
+                    <div className="mt-3 flex flex-col gap-3 border-foreground/8 border-t px-1 pt-3">
                       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                         <div className="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-auto sm:gap-3">
                           <ModeTabs
@@ -1476,9 +1602,9 @@ export function ResearchConsole({
                             }}
                             options={MODE_TAB_OPTIONS}
                           />
-                          {activeSubcategoryForChip && activeEndpointChipLabel ? (
-                            <span className="hidden min-w-0 items-center gap-1.5 text-[#EDE7DC] text-xs font-medium sm:inline-flex">
-                              <span className="truncate text-[#9F9A92]">
+                          {!isGoogleAds && activeSubcategoryForChip && activeEndpointChipLabel ? (
+                            <span className="hidden min-w-0 items-center gap-1.5 text-foreground text-xs font-medium sm:inline-flex">
+                              <span className="truncate text-muted-foreground">
                                 {activeSubcategoryForChip.label} ·
                               </span>
                               <span className="truncate">
@@ -1488,18 +1614,29 @@ export function ResearchConsole({
                           ) : null}
                         </div>
 
+                        <label className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                          Source
+                          <select aria-label="Research source" disabled={isBusy} value={provider}
+                            onChange={(event) => handleProviderChange(event.target.value as ResearchProvider)}
+                            className="h-10 max-w-full rounded-xl border border-foreground/10 bg-field px-2 text-xs text-foreground">
+                            <option value="dataforseo">DataForSEO</option>
+                            <option value="google_ads">Google Ads · Keyword Planner</option>
+                          </select>
+                        </label>
+
                         <div className="ml-auto flex shrink-0 items-center justify-end gap-2">
+                          {!isGoogleAds && <>
                           <button
                             aria-label="Advanced endpoints"
                             aria-pressed={advancedMode}
                             className={cn(
                               'group/adv relative inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border sm:size-11',
                               'transition-[background-color,border-color,color] duration-200 ease-out',
-                              'active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2A65A]/55',
+                              'active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-research-accent/55',
                               'motion-reduce:transition-none motion-reduce:active:scale-100',
                               advancedMode
-                                ? 'border-[#F2A65A]/70 bg-[#F2A65A]/[0.12] text-[#F2A65A]'
-                                : 'border-white/10 bg-[#1D1D1C] text-white/58 hover:border-white/20 hover:bg-white/[0.055] hover:text-white/86',
+                                ? 'border-research-accent/70 bg-research-accent/[0.12] text-research-accent'
+                                : 'border-foreground/10 bg-field text-foreground/58 hover:border-foreground/20 hover:bg-foreground/[0.055] hover:text-foreground/86',
                             )}
                             onClick={handleAdvancedToggle}
                             title={
@@ -1516,7 +1653,7 @@ export function ResearchConsole({
                                 scale: advancedMode ? 1 : 0,
                                 opacity: advancedMode ? 1 : 0,
                               }}
-                              className="pointer-events-none absolute inset-0 rounded-xl bg-[#F2A65A]/10"
+                              className="pointer-events-none absolute inset-0 rounded-xl bg-research-accent/10"
                               initial={false}
                               transition={{
                                 duration: reduceMotion ? 0 : 0.28,
@@ -1540,7 +1677,7 @@ export function ResearchConsole({
                             <PopoverTrigger asChild>
                               <button
                                 aria-label="Keyword targeting"
-                                className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#1D1D1C] text-white/58 transition hover:border-white/16 hover:bg-white/[0.055] hover:text-white/86 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2A65A]/55 sm:size-11"
+                                className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-foreground/10 bg-field text-foreground/58 transition hover:border-foreground/16 hover:bg-foreground/[0.055] hover:text-foreground/86 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-research-accent/55 sm:size-11"
                                 title="Research targeting"
                                 type="button"
                               >
@@ -1549,17 +1686,17 @@ export function ResearchConsole({
                             </PopoverTrigger>
                             <PopoverContent
                               align="end"
-                              className="w-[min(340px,calc(100vw-2rem))] rounded-2xl border-white/12 bg-[#252524] p-3 text-[#EDE7DC] shadow-[0_24px_80px_rgba(0,0,0,0.48)] duration-200 ease-out"
+                              className="w-[min(340px,calc(100vw-2rem))] rounded-2xl border-foreground/12 bg-raised p-3 text-foreground shadow-[0_24px_80px_rgba(0,0,0,0.48)] duration-200 ease-out"
                               side="top"
                               sideOffset={10}
                             >
                               <div className="grid gap-2">
-                                <label className="grid gap-1 text-[#9F9A92] text-xs">
+                                <label className="grid gap-1 text-muted-foreground text-xs">
                                   Country
                                   <span className="relative block">
                                     <select
                                       aria-label="Keyword country"
-                                      className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-white/10 bg-[#1D1D1C] py-0 pr-10 pl-3 text-[#EDE7DC] text-sm outline-none transition hover:border-white/16 focus:border-[#F2A65A]/65"
+                                      className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-foreground/10 bg-field py-0 pr-10 pl-3 text-foreground text-sm outline-none transition hover:border-foreground/16 focus:border-research-accent/65"
                                       onChange={(event) => {
                                         const location = event.target.value;
                                         // Language coverage is per country, so a
@@ -1585,16 +1722,16 @@ export function ResearchConsole({
                                     </select>
                                     <ChevronDown
                                       aria-hidden
-                                      className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-[#C9C4BC]"
+                                      className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-foreground"
                                     />
                                   </span>
                                 </label>
-                                <label className="grid gap-1 text-[#9F9A92] text-xs">
+                                <label className="grid gap-1 text-muted-foreground text-xs">
                                   Language
                                   <span className="relative block">
                                     <select
                                       aria-label="Keyword language"
-                                      className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-white/10 bg-[#1D1D1C] py-0 pr-10 pl-3 text-[#EDE7DC] text-sm outline-none transition hover:border-white/16 focus:border-[#F2A65A]/65"
+                                      className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-foreground/10 bg-field py-0 pr-10 pl-3 text-foreground text-sm outline-none transition hover:border-foreground/16 focus:border-research-accent/65"
                                       onChange={(event) =>
                                         handleTargetingChange({
                                           ...filters,
@@ -1632,11 +1769,11 @@ export function ResearchConsole({
                                     </select>
                                     <ChevronDown
                                       aria-hidden
-                                      className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-[#C9C4BC]"
+                                      className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-foreground"
                                     />
                                   </span>
                                 </label>
-                                <p className="text-[#7D7870] text-[10px] leading-4">
+                                <p className="text-subtle text-[10px] leading-4">
                                   {languageGroups.supported.length} valid for{' '}
                                   {selectedLocation?.name ?? 'this market'}, {' '}
                                   {LANGUAGE_OPTIONS.length} across{' '}
@@ -1647,23 +1784,24 @@ export function ResearchConsole({
                               </div>
                             </PopoverContent>
                           </Popover>
+                          </>}
 
                           <button
                             aria-label={
-                              runCostLabel
+                              isDiscovery ? `Find related keywords${runCostLabel ? `, about ${formatCents(batchCents)}` : ''}` : runCostLabel
                                 ? `Run research, about ${formatCents(batchCents)}`
                                 : 'Run research'
                             }
                             className={cn(
-                              'inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#F2A65A] px-0 font-medium text-[#17120D] text-xs transition hover:bg-[#F4B46E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2A65A]/55 focus-visible:ring-offset-2 focus-visible:ring-offset-[#262625] disabled:cursor-not-allowed disabled:opacity-45 sm:h-11',
+                              'inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-research-accent px-0 font-medium text-on-accent text-xs transition hover:bg-research-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-research-accent/55 focus-visible:ring-offset-2 focus-visible:ring-offset-composer disabled:cursor-not-allowed disabled:opacity-45 sm:h-11',
                               // Must key on whether a label renders, or the
                               // text is clipped inside a 44px icon button.
-                              runCostLabel ? 'px-3 sm:px-3.5' : 'w-10 sm:w-11',
+                              runCostLabel || isDiscovery ? 'px-3 sm:px-3.5' : 'w-10 sm:w-11',
                             )}
-                            disabled={isBusy || !endpointReady}
+                            disabled={isBusy || !endpointReady || suggestions.loading}
                             onClick={runResearch}
                             title={
-                              bundleMode
+                              isDiscovery ? (missingInputsHint ?? `Find related keywords${runCostLabel ? `, estimated ${runCostLabel}` : ''}`) : isGoogleAds ? (missingInputsHint ?? 'Run Google Ads keyword research') : bundleMode
                                 ? (missingInputsHint ??
                                   `Searches every keyword source and merges the results. About ${formatCents(batchCents)}.`)
                                 : (missingInputsHint ??
@@ -1673,20 +1811,21 @@ export function ResearchConsole({
                             }
                             type="button"
                           >
-                            {isBusy ? (
+                            {isBusy || suggestions.loading ? (
                               <Loader2 className="size-5 animate-spin" />
                             ) : (
-                              <ArrowUp className="size-6" />
+                              isDiscovery ? <Sparkles className="size-4" /> : <ArrowUp className="size-6" />
                             )}
-                            {!isBusy && runCostLabel ? (
+                            {!isBusy && (runCostLabel || isDiscovery) ? (
                               <span className="whitespace-nowrap">
-                                {runCostLabel}
+                                {isDiscovery ? `Find keywords${runCostLabel ? ` · ${runCostLabel}` : ''}` : runCostLabel}
                               </span>
                             ) : null}
                           </button>
                         </div>
                       </div>
                     </div>
+                    {isGoogleAds && <GoogleAdsOptions value={googleAdsOptions} onChange={setGoogleAdsOptions} disabled={isBusy} />}
                   </div>
 
                   </div>
@@ -1700,12 +1839,12 @@ export function ResearchConsole({
                       elements carried the same id for the length of the
                       crossfade. */}
                   <div
-                    aria-expanded={advancedMode}
+                    aria-expanded={!isGoogleAds && advancedMode}
                     className="flex w-full flex-col items-center"
                     id="research-endpoint-tabs"
                   >
                     <AnimatePresence initial={false}>
-                      {advancedMode ? (
+                      {!isGoogleAds && advancedMode ? (
                       <motion.div
                           animate={{ height: 'auto', opacity: 1, y: 0 }}
                           exit={{ height: 0, opacity: 0, y: -8 }}
@@ -1738,14 +1877,16 @@ export function ResearchConsole({
                     // The gap before the first result lands: the run is
                     // already spending, so the page must say so.
                     <div
-                      className="mt-3 w-full rounded-2xl border border-white/8 border-dashed bg-[#1A1A19] py-6"
+                      className="mt-3 w-full rounded-2xl border border-foreground/8 border-dashed bg-panel py-6"
                       style={{ maxWidth: 'var(--console-measure-wide)' }}
                     >
                       <Loading label={endpointStatusText} screenHFull={false} />
                     </div>
                   ) : null}
 
-                  {endpointState.results.length > 0 ? (
+                  <KeywordSuggestions suggestions={suggestions} onSave={saveSuggestions} />
+
+                  {!suggestions.open && endpointState.results.length > 0 ? (
                     <div
                       className="mt-3 grid w-full min-w-0 gap-3 text-left"
                       style={{ maxWidth: 'var(--console-measure-wide)' }}
@@ -1753,12 +1894,12 @@ export function ResearchConsole({
                       {endpointState.results.map((result) => (
                         <div className="min-w-0" key={result.type}>
                           {endpointState.results.length > 1 ? (
-                            <p className="mb-1.5 px-1 font-medium text-[#9F9A92] text-xs">
+                            <p className="mb-1.5 px-1 font-medium text-muted-foreground text-xs">
                               {result.label}
                             </p>
                           ) : null}
                           {result.error ? (
-                            <div className="rounded-2xl border border-red-400/25 bg-red-500/10 px-4 py-3 text-red-100 text-sm">
+                            <div className="rounded-2xl border border-red-400/25 bg-red-500/10 px-4 py-3 text-negative text-sm">
                               {result.error}
                             </div>
                           ) : (
@@ -1770,13 +1911,13 @@ export function ResearchConsole({
                   ) : null}
 
                   {endpointState.error ? (
-                    <div className="mt-3 w-full rounded-xl border border-red-400/25 bg-red-500/10 px-3 py-2.5 text-red-100 text-sm">
+                    <div className="mt-3 w-full rounded-xl border border-red-400/25 bg-red-500/10 px-3 py-2.5 text-negative text-sm">
                       {endpointState.error}
                     </div>
                   ) : null}
 
                   {error ? (
-                    <div className="mt-4 rounded-2xl border border-red-400/25 bg-red-500/10 px-4 py-3 text-red-100 text-sm">
+                    <div className="mt-4 rounded-2xl border border-red-400/25 bg-red-500/10 px-4 py-3 text-negative text-sm">
                       {error}
                     </div>
                   ) : null}

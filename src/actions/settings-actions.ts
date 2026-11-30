@@ -2,6 +2,9 @@
 
 import { getDb } from '@/db';
 import { keywordProUserSettings, user } from '@/db/schema';
+import { ByokKeysRequiredError } from '@/lib/byok-guard';
+import { getGoogleAdsCredentials } from '@/lib/get-effective-credentials';
+import { generateKeywordHistoricalMetrics } from '@/lib/research/clients/google-ads';
 import { userActionClient } from '@/lib/safe-action';
 import {
   getApiCredentials,
@@ -104,6 +107,13 @@ export const getConnections = userActionClient.action(async ({ ctx }) => {
       dataforseo: Boolean(
         process.env.DATAFORSEO_LOGIN && process.env.DATAFORSEO_PASSWORD,
       ),
+      google_ads: Boolean(
+        process.env.GOOGLE_ADS_CUSTOMER_ID &&
+        (process.env.GOOGLE_ADS_SERVICE_ACCOUNT_FILE ||
+          (process.env.GOOGLE_ADS_CLIENT_ID &&
+            process.env.GOOGLE_ADS_CLIENT_SECRET &&
+            process.env.GOOGLE_ADS_REFRESH_TOKEN)),
+      ),
     },
   };
 });
@@ -111,6 +121,13 @@ export const getConnections = userActionClient.action(async ({ ctx }) => {
 const saveConnectionsSchema = z.object({
   dataforseoLogin: z.string().nullable().optional(),
   dataforseoPassword: z.string().nullable().optional(),
+  googleAdsDeveloperToken: z.string().nullable().optional(),
+  googleAdsClientId: z.string().nullable().optional(),
+  googleAdsClientSecret: z.string().nullable().optional(),
+  googleAdsRefreshToken: z.string().nullable().optional(),
+  googleAdsCustomerId: z.string().nullable().optional(),
+  googleAdsLoginCustomerId: z.string().nullable().optional(),
+  googleAdsServiceAccountPath: z.string().nullable().optional(),
 });
 
 export const saveConnections = userActionClient
@@ -123,7 +140,17 @@ export const saveConnections = userActionClient
 
 const clearConnectionSchema = z.object({
   fields: z.array(
-    z.enum(['dataforseoLogin', 'dataforseoPassword']),
+    z.enum([
+      'dataforseoLogin',
+      'dataforseoPassword',
+      'googleAdsDeveloperToken',
+      'googleAdsClientId',
+      'googleAdsClientSecret',
+      'googleAdsRefreshToken',
+      'googleAdsCustomerId',
+      'googleAdsLoginCustomerId',
+      'googleAdsServiceAccountPath',
+    ]),
   ),
 });
 
@@ -140,16 +167,28 @@ export const clearConnection = userActionClient
     return { success: true };
   });
 
-const testConnectionSchema = z.object({ provider: z.literal('dataforseo') });
+const testConnectionSchema = z.object({
+  provider: z.enum(['dataforseo', 'google_ads']),
+});
 
 /**
  * Live check against the provider, resolving the key the same way a real run
- * would (saved key first, then env). Each call hits the provider's free
- * account/metadata endpoint so testing never spends research budget.
+ * would (saved key first, then env).
+ *
+ * DataForSEO is probed on its free account/metadata endpoint so testing never
+ * spends research budget. Google Ads has no per-call price, so its probe is a
+ * real one-keyword historical-metrics call: it is the only way to prove that
+ * the OAuth identity, Cloud project access, customer id, and the
+ * KeywordPlanIdeaService itself line up. A customer-only lookup would
+ * pass while keyword planning is still blocked for the account.
  */
 export const testConnection = userActionClient
   .schema(testConnectionSchema)
-  .action(async ({ ctx }) => {
+  .action(async ({ parsedInput, ctx }) => {
+    if (parsedInput.provider === 'google_ads') {
+      return testGoogleAdsConnection((ctx as Ctx).user.id);
+    }
+
     const userId = (ctx as Ctx).user.id;
     const creds = await getApiCredentials(userId);
 
@@ -192,3 +231,46 @@ export const testConnection = userActionClient
       };
     }
   });
+
+async function testGoogleAdsConnection(userId: string) {
+  try {
+    const resolved = await getGoogleAdsCredentials(userId);
+    const response = await generateKeywordHistoricalMetrics({
+      credentials: {
+        customerId: resolved.customerId,
+        developerToken: resolved.developerToken,
+        identity: resolved.identity,
+        loginCustomerId: resolved.loginCustomerId,
+      },
+      keywords: ['digital marketing'],
+      targeting: {
+        geoTargetConstantIds: [2840],
+        includeAdultKeywords: false,
+        languageConstantId: 1000,
+        network: 'GOOGLE_SEARCH',
+      },
+    });
+
+    const [first] = response.results;
+    const searches = first?.metrics.avgMonthlySearches;
+    return {
+      success: true,
+      message:
+        typeof searches === 'number'
+          ? `Keyword Planner reachable. "digital marketing" averages ${searches.toLocaleString('en-US')} searches/month (US).`
+          : 'Keyword Planner credentials work.',
+    };
+  } catch (error) {
+    // A missing-credential error names the fields; anything else is Google's
+    // own message, which is the only text that explains a rejected account.
+    return {
+      success: false,
+      error:
+        error instanceof ByokKeysRequiredError
+          ? 'No Google Ads credentials set.'
+          : error instanceof Error
+            ? error.message
+            : 'Test failed.',
+    };
+  }
+}

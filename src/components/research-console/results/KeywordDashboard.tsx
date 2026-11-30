@@ -267,10 +267,10 @@ function StatRow({ stats }: { stats: KeywordAnalytics }) {
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
       {tiles.map((tile) => (
         <div
-          className="rounded-xl border border-white/8 bg-[#1A1A19] px-3 py-2.5"
+          className="rounded-xl border border-foreground/8 bg-panel px-3 py-2.5"
           key={tile.label}
         >
-          <div className="flex items-center gap-1.5 text-[#7D7870]">
+          <div className="flex items-center gap-1.5 text-subtle">
             <tile.icon className="size-3" />
             <span className="truncate text-[10px] uppercase tracking-[0.1em]">
               {tile.label}
@@ -279,13 +279,13 @@ function StatRow({ stats }: { stats: KeywordAnalytics }) {
           <div
             className="mt-1 truncate font-medium text-lg tabular-nums"
             style={{
-              color: tile.tone ? TREND_COLORS[tile.tone] : '#EDE7DC',
+              color: tile.tone ? TREND_COLORS[tile.tone] : 'var(--foreground)',
             }}
           >
             {tile.value}
           </div>
           {tile.hint ? (
-            <div className="truncate text-[#5E5A54] text-[10px]">{tile.hint}</div>
+            <div className="truncate text-faint text-[10px]">{tile.hint}</div>
           ) : null}
         </div>
       ))}
@@ -309,16 +309,16 @@ function Panel({
   return (
     <section
       className={cn(
-        'min-w-0 rounded-2xl border border-white/8 bg-[#1A1A19] p-3',
+        'min-w-0 rounded-2xl border border-foreground/8 bg-panel p-3',
         className,
       )}
     >
       <header className="mb-2 flex items-start gap-2">
-        <Icon className="mt-0.5 size-3.5 shrink-0 text-[#F2A65A]" />
+        <Icon className="mt-0.5 size-3.5 shrink-0 text-research-accent" />
         <div className="min-w-0">
-          <h3 className="font-medium text-[#EDE7DC] text-xs">{title}</h3>
+          <h3 className="font-medium text-foreground text-xs">{title}</h3>
           {subtitle ? (
-            <p className="mt-0.5 text-[#7D7870] text-[10px] leading-4">
+            <p className="mt-0.5 text-subtle text-[10px] leading-4">
               {subtitle}
             </p>
           ) : null}
@@ -332,7 +332,7 @@ function Panel({
 function ChartSkeleton({ height }: { height: number }) {
   return (
     <div
-      className="animate-pulse rounded-lg bg-white/[0.03]"
+      className="animate-pulse rounded-lg bg-foreground/[0.03]"
       style={{ height }}
     />
   );

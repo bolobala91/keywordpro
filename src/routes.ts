@@ -8,6 +8,7 @@
 export enum Routes {
   // keyword console
   KeywordPro = '/keyword-pro',
+  KeywordPlanner = '/keyword-pro/keyword-planner',
 
   // settings
   SettingsProfile = '/settings/profile',

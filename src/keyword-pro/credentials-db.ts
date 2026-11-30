@@ -13,9 +13,9 @@ import { eq } from 'drizzle-orm';
 /**
  * Encrypted storage for the provider credentials entered on the Connections tab.
  *
- * Keyword Pro exposes only the DataForSEO login and password fields. Legacy
- * provider columns can remain in an upgraded database, but the application
- * never reads or rewrites them.
+ * Two providers are exposed: DataForSEO (login and password) and Google Ads,
+ * which serves the Keyword Planner. Legacy provider columns can remain in an
+ * upgraded database, but the application never reads or rewrites them.
  *
  * Values are AES-256-GCM encrypted at rest by `@/keyword-pro/crypto` and are
  * never returned to the client in plaintext; the UI only ever sees a mask.
@@ -26,11 +26,25 @@ export const API_CREDENTIAL_MASKED_PLACEHOLDER = '********';
 
 export type ApiCredentialField =
   | 'dataforseoLogin'
-  | 'dataforseoPassword';
+  | 'dataforseoPassword'
+  | 'googleAdsDeveloperToken'
+  | 'googleAdsClientId'
+  | 'googleAdsClientSecret'
+  | 'googleAdsRefreshToken'
+  | 'googleAdsCustomerId'
+  | 'googleAdsLoginCustomerId'
+  | 'googleAdsServiceAccountPath';
 
 export const API_CREDENTIAL_FIELDS: ApiCredentialField[] = [
   'dataforseoLogin',
   'dataforseoPassword',
+  'googleAdsDeveloperToken',
+  'googleAdsClientId',
+  'googleAdsClientSecret',
+  'googleAdsRefreshToken',
+  'googleAdsCustomerId',
+  'googleAdsLoginCustomerId',
+  'googleAdsServiceAccountPath',
 ];
 
 export type ApiCredentialsInput = Partial<

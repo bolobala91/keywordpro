@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadEnvConfig } from '@next/env';
 import postgres, { type Sql } from 'postgres';
-import { migrateDatabase } from '../src/db/migrate';
+import { listMigrationFiles, migrateDatabase } from '../src/db/migrate';
 import { computeDatabaseSsl } from '../src/lib/runtime-environment';
 
 loadEnvConfig(process.cwd());
@@ -39,6 +39,16 @@ const EXPECTED_CONSTRAINTS = [
   'keyword_pro_research_sessions_source_check',
   'keyword_pro_research_opportunities_pkey',
   'keyword_pro_research_opportunities_research_session_id_fk',
+] as const;
+
+const GOOGLE_ADS_CREDENTIAL_COLUMNS = [
+  'google_ads_developer_token',
+  'google_ads_client_id',
+  'google_ads_client_secret',
+  'google_ads_refresh_token',
+  'google_ads_customer_id',
+  'google_ads_login_customer_id',
+  'google_ads_service_account_path',
 ] as const;
 
 const EXPECTED_INDEXES = [
@@ -270,7 +280,14 @@ async function verifyFreshDatabase(url: string): Promise<number> {
       select count(*)::int as count
       from public.keyword_pro_schema_migrations
     `;
-    assert.equal(ledger[0]?.count, 1);
+    assert.equal(ledger[0]?.count, listMigrationFiles().length);
+
+    // The Google Ads credential columns are additive: a database migrated by
+    // 0001 alone gains them here, and a fresh one is created with them already
+    // present.
+    for (const column of GOOGLE_ADS_CREDENTIAL_COLUMNS) {
+      assert(columns.includes(column));
+    }
     return 7;
   } finally {
     await sql.end({ timeout: 5 });

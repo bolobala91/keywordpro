@@ -27,18 +27,18 @@ export function ResearchSessionClient({
   if (!session) {
     return (
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-8 md:px-8">
-        <div className="mx-auto max-w-xl rounded-xl border border-[#3E3E3E] bg-[#191919] p-6">
-          <div className="mb-4 flex size-10 items-center justify-center rounded-lg border border-[#3E3E3E] bg-[#252525] text-[#87A9FF]">
+        <div className="mx-auto max-w-xl rounded-xl border border-border bg-panel p-6">
+          <div className="mb-4 flex size-10 items-center justify-center rounded-lg border border-border bg-raised text-info">
             <FlaskConical className="size-5" />
           </div>
-          <h1 className="font-semibold text-[#E2E2E5] text-xl">
+          <h1 className="font-semibold text-foreground text-xl">
             Keyword report unavailable
           </h1>
-          <p className="mt-2 text-[#9CA3AF] text-sm">
+          <p className="mt-2 text-muted-foreground text-sm">
             This keyword report could not be loaded.
           </p>
           <button
-            className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#3E3E3E] bg-[#252525] px-4 text-[#E2E2E5] text-sm transition hover:border-[#87A9FF]/50 hover:text-[#87A9FF]"
+            className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-raised px-4 text-foreground text-sm transition hover:border-info/50 hover:text-info"
             onClick={() => router.push(Routes.KeywordPro)}
             type="button"
           >

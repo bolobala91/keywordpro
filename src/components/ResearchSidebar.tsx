@@ -184,7 +184,7 @@ export function ResearchSidebar({
       <div className="flex min-h-0 flex-1 flex-col items-center gap-2">
         <button
           aria-label="New keyword research"
-          className="inline-flex size-10 items-center justify-center rounded-lg text-[#D8D1C7] transition hover:bg-white/[0.06] hover:text-white"
+          className="inline-flex size-10 items-center justify-center rounded-lg text-foreground transition hover:bg-foreground/[0.06] hover:text-foreground"
           onClick={onNewResearch}
           type="button"
         >
@@ -192,7 +192,7 @@ export function ResearchSidebar({
         </button>
         <div className="flex min-h-0 flex-1 flex-col items-center gap-2 overflow-y-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {isLoading ? (
-            <Loader2 className="mt-2 size-4 animate-spin text-[#9CA3AF]" />
+            <Loader2 className="mt-2 size-4 animate-spin text-muted-foreground" />
           ) : (
             sessions.map((session) => (
               <ResearchSessionRow
@@ -214,16 +214,16 @@ export function ResearchSidebar({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-1">
       <button
-        className="flex h-8 w-full items-center gap-2 rounded-md px-2 font-medium text-[#F4F1EA] text-sm transition hover:bg-white/[0.055]"
+        className="flex h-8 w-full items-center gap-2 rounded-md px-2 font-medium text-foreground text-sm transition hover:bg-foreground/[0.055]"
         onClick={onNewResearch}
         type="button"
       >
-        <Plus className="size-4 shrink-0 text-[#BDB7AD]" />
+        <Plus className="size-4 shrink-0 text-muted-foreground" />
         <span className="truncate">New keyword research</span>
       </button>
 
       <div className="px-2 pb-1 pt-4">
-        <div className="flex items-center gap-2 text-[#9F9A92] text-xs">
+        <div className="flex items-center gap-2 text-muted-foreground text-xs">
           <span className="font-medium">Chats</span>
           {isLoading ? <Loader2 className="size-3 animate-spin" /> : null}
         </div>
@@ -234,14 +234,14 @@ export function ResearchSidebar({
           <div className="space-y-3">
             {pinnedSessions.length > 0 ? (
               <div className="space-y-1">
-                <div className="px-2 text-[#9F9A92] text-xs">Pinned</div>
+                <div className="px-2 text-muted-foreground text-xs">Pinned</div>
                 {renderRows(pinnedSessions)}
               </div>
             ) : null}
             {recentSessions.length > 0 ? (
               <div className="space-y-1">
                 {pinnedSessions.length > 0 ? (
-                  <div className="px-2 text-[#9F9A92] text-xs">Recent</div>
+                  <div className="px-2 text-muted-foreground text-xs">Recent</div>
                 ) : null}
                 {renderRows(recentSessions)}
               </div>
@@ -251,13 +251,13 @@ export function ResearchSidebar({
           <div className="space-y-1 px-1 py-1">
             {Array.from({ length: 5 }).map((_, index) => (
               <div
-                className="h-8 rounded-lg bg-white/[0.035]"
+                className="h-8 rounded-lg bg-foreground/[0.035]"
                 key={index}
               />
             ))}
           </div>
         ) : (
-          <div className="px-2 py-2 text-[#9F9A92] text-sm leading-5">
+          <div className="px-2 py-2 text-muted-foreground text-sm leading-5">
             Start a keyword search to build your research trail.
           </div>
         )}

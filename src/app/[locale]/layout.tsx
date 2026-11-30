@@ -9,7 +9,6 @@ import { setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import type { ReactNode } from 'react';
-import { Toaster } from 'sonner';
 import { Providers } from './providers';
 
 import '@/styles/globals.css';
@@ -101,7 +100,6 @@ export default async function LocaleLayout({
                 {children}
               </main>
 
-              <Toaster richColors position="top-right" offset={64} />
               <TailwindIndicator />
             </Providers>
           </NextIntlClientProvider>

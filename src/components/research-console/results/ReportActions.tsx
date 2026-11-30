@@ -50,18 +50,18 @@ export function ReportActions({
   }
 
   return (
-    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-white/8 bg-[#1A1A19] px-3 py-2.5">
+    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-foreground/8 bg-panel px-3 py-2.5">
       <div className="flex min-w-[260px] flex-1 items-center gap-2">
-        <Search className="size-3.5 shrink-0 text-[#F2A65A]" />
+        <Search className="size-3.5 shrink-0 text-research-accent" />
         <div className="min-w-0">
-          <span className="block truncate font-medium text-[#EDE7DC] text-sm" title={title}>
+          <span className="block truncate font-medium text-foreground text-sm" title={title}>
             {title}
           </span>
-          {subtitle ? <div className="truncate text-[#7D7870] text-[11px]">{subtitle}</div> : null}
+          {subtitle ? <div className="truncate text-subtle text-[11px]">{subtitle}</div> : null}
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-[#7D7870] text-[10px] uppercase tracking-[0.1em]">
+      <div className="flex flex-wrap items-center gap-2 text-subtle text-[10px] uppercase tracking-[0.1em]">
         {sourcesTotal !== null && sourcesTotal > 0 ? (
           <span
             className="rounded-full border px-2 py-0.5 tabular-nums normal-case tracking-normal"
@@ -74,7 +74,7 @@ export function ReportActions({
           </span>
         ) : null}
         {cost !== null ? (
-          <span className="rounded-full border border-white/10 px-1.5 py-0.5 tabular-nums normal-case tracking-normal">
+          <span className="rounded-full border border-foreground/10 px-1.5 py-0.5 tabular-nums normal-case tracking-normal">
             {cost < 0.01 ? '<$0.01' : `$${cost.toFixed(3)}`}
           </span>
         ) : null}
@@ -122,8 +122,8 @@ function ExportButton({
     <button
       className={cn(
         'inline-flex h-7 items-center gap-1.5 rounded-lg border px-2 text-[11px] transition',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2A65A]/45',
-        'border-white/10 text-[#9F9A92] hover:border-white/20 hover:bg-white/[0.05] hover:text-[#EDE7DC]',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-research-accent/45',
+        'border-foreground/10 text-muted-foreground hover:border-foreground/20 hover:bg-foreground/[0.05] hover:text-foreground',
       )}
       disabled={busy}
       onClick={onClick}

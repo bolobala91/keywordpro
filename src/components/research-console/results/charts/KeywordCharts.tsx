@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import {
   Area,
   AreaChart,
+  Bar,
+  BarChart,
   CartesianGrid,
   Legend,
   Line,
@@ -20,7 +22,7 @@ import {
   YAxis,
   ZAxis,
 } from 'recharts';
-import { compactNumber, currency } from '../format';
+import { compactNumber, currency, fullNumber, type MonthlySearchPoint } from '../format';
 import type { MonthPoint, ScatterPoint, Slice } from './analytics';
 import type { TimePoint } from './panels';
 import { CHART_INK, intentColor } from './palette';
@@ -77,6 +79,70 @@ function Sized({
   );
 }
 
+/** A single keyword's history, including zeroes and unavailable months. */
+export function MonthlySearchChart({ data }: { data: MonthlySearchPoint[] }) {
+  if (!data.some((point) => point.volume !== null)) {
+    return <ChartEmpty label="No monthly search volume available" />;
+  }
+
+  return (
+    <Sized height={230}>
+      {(width) => (
+        <BarChart
+          accessibilityLayer
+          aria-label="Monthly searches by month"
+          data={data}
+          height={230}
+          margin={{ top: 12, right: 8, bottom: 0, left: 0 }}
+          width={width}
+        >
+          <CartesianGrid stroke={CHART_INK.grid} vertical={false} />
+          <XAxis
+            axisLine={false}
+            dataKey="label"
+            interval="preserveStartEnd"
+            minTickGap={18}
+            tick={AXIS_TICK}
+            tickLine={false}
+          />
+          <YAxis
+            allowDecimals={false}
+            axisLine={false}
+            domain={[0, (max: number) => Math.max(1, max)]}
+            tick={AXIS_TICK}
+            tickFormatter={(value: number) => compactNumber(value)}
+            tickLine={false}
+            width={46}
+          />
+          <Tooltip
+            content={({ active, payload }) => {
+              if (!active || !payload?.length) return null;
+              const point = payload[0].payload as MonthlySearchPoint;
+              return (
+                <TooltipShell>
+                  <div className="font-medium">{point.label}</div>
+                  <div style={{ color: CHART_INK.label }}>
+                    {point.volume === null ? 'No data' : `${fullNumber(point.volume)} searches`}
+                  </div>
+                </TooltipShell>
+              );
+            }}
+            cursor={{ fill: CHART_INK.grid }}
+            filterNull={false}
+          />
+          <Bar
+            dataKey="volume"
+            fill="var(--research-accent)"
+            isAnimationActive={false}
+            maxBarSize={42}
+            radius={[4, 4, 0, 0]}
+          />
+        </BarChart>
+      )}
+    </Sized>
+  );
+}
+
 /**
  * Total monthly searches across every keyword in the set.
  *
@@ -97,8 +163,8 @@ export function TrendArea({ data }: { data: MonthPoint[] }) {
       <AreaChart data={data} height={210} margin={{ top: 6, right: 6, bottom: 0, left: 0 }} width={width}>
         <defs>
           <linearGradient id="trendFill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="#F2A65A" stopOpacity={0.42} />
-            <stop offset="100%" stopColor="#F2A65A" stopOpacity={0.02} />
+            <stop offset="0%" stopColor="var(--research-accent)" stopOpacity={0.42} />
+            <stop offset="100%" stopColor="var(--research-accent)" stopOpacity={0.02} />
           </linearGradient>
         </defs>
         <CartesianGrid stroke={CHART_INK.grid} vertical={false} />
@@ -148,7 +214,7 @@ export function TrendArea({ data }: { data: MonthPoint[] }) {
           dataKey="volume"
           fill="url(#trendFill)"
           isAnimationActive={false}
-          stroke="#F2A65A"
+          stroke="var(--research-accent)"
           strokeWidth={1.6}
           type="monotone"
         />
@@ -213,10 +279,10 @@ export function SplitDonut({
       </Sized>
 
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-medium text-[#EDE7DC] text-lg tabular-nums">
+        <span className="font-medium text-foreground text-lg tabular-nums">
           {total}
         </span>
-        <span className="text-[#7D7870] text-[10px] uppercase tracking-[0.1em]">
+        <span className="text-subtle text-[10px] uppercase tracking-[0.1em]">
           {totalLabel}
         </span>
       </div>
@@ -234,10 +300,10 @@ export function SplitLegend({ data, total }: { data: Slice[]; total: number }) {
             className="size-2 shrink-0 rounded-full"
             style={{ backgroundColor: slice.color }}
           />
-          <span className="min-w-0 flex-1 truncate capitalize text-[#C9C4BC]">
+          <span className="min-w-0 flex-1 truncate capitalize text-foreground">
             {slice.name}
           </span>
-          <span className="shrink-0 tabular-nums text-[#7D7870]">
+          <span className="shrink-0 tabular-nums text-subtle">
             {total > 0 ? Math.round((slice.value / total) * 100) : 0}%
           </span>
         </li>
@@ -489,7 +555,7 @@ export function InterestLines({
             dot={false}
             isAnimationActive={false}
             name="Google Trends"
-            stroke="#F2A65A"
+            stroke="var(--research-accent)"
             strokeWidth={1.6}
             type="monotone"
           />
@@ -499,7 +565,7 @@ export function InterestLines({
             dot={false}
             isAnimationActive={false}
             name="DataForSEO Trends"
-            stroke="#7FA8D9"
+            stroke="var(--research-info)"
             strokeWidth={1.6}
             type="monotone"
           />
@@ -532,8 +598,8 @@ export function HistoryChart({
         >
           <defs>
             <linearGradient id="historyFill" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="#6FBF8B" stopOpacity={0.34} />
-              <stop offset="100%" stopColor="#6FBF8B" stopOpacity={0.02} />
+              <stop offset="0%" stopColor="var(--research-positive)" stopOpacity={0.34} />
+              <stop offset="100%" stopColor="var(--research-positive)" stopOpacity={0.02} />
             </linearGradient>
           </defs>
           <CartesianGrid stroke={CHART_INK.grid} vertical={false} />
@@ -592,7 +658,7 @@ export function HistoryChart({
             dataKey="volume"
             fill="url(#historyFill)"
             isAnimationActive={false}
-            stroke="#6FBF8B"
+            stroke="var(--research-positive)"
             strokeWidth={1.4}
             type="monotone"
             yAxisId="volume"
@@ -602,7 +668,7 @@ export function HistoryChart({
             dataKey="cpc"
             dot={false}
             isAnimationActive={false}
-            stroke="#E8B673"
+            stroke="var(--research-warning)"
             strokeWidth={1.4}
             type="monotone"
             yAxisId="cpc"
@@ -615,7 +681,7 @@ export function HistoryChart({
 
 function ChartEmpty({ label }: { label: string }) {
   return (
-    <div className="flex h-40 items-center justify-center text-[#5E5A54] text-xs">
+    <div className="flex h-40 items-center justify-center text-faint text-xs">
       {label}
     </div>
   );

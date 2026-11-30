@@ -73,11 +73,11 @@ export function ExportBar({
   });
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-white/8 border-b px-3 py-2">
-      <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.1em] text-[#7D7870]">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-foreground/8 border-b px-3 py-2">
+      <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.1em] text-subtle">
         <span className="truncate">{endpointType}</span>
         {typeof cost === 'number' ? (
-          <span className="rounded-full border border-white/10 px-1.5 py-0.5 tabular-nums normal-case tracking-normal">
+          <span className="rounded-full border border-foreground/10 px-1.5 py-0.5 tabular-nums normal-case tracking-normal">
             {cost < 0.01 ? '<$0.01' : `$${cost.toFixed(3)}`}
           </span>
         ) : null}
@@ -180,10 +180,10 @@ function ExportButton({
     <button
       className={cn(
         'inline-flex h-7 items-center gap-1.5 rounded-lg border px-2 text-[11px] transition',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2A65A]/45',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-research-accent/45',
         done
-          ? 'border-[#6FBF8B]/40 bg-[#6FBF8B]/10 text-[#6FBF8B]'
-          : 'border-white/10 text-[#9F9A92] hover:border-white/20 hover:bg-white/[0.05] hover:text-[#EDE7DC]',
+          ? 'border-positive/40 bg-positive/10 text-positive'
+          : 'border-foreground/10 text-muted-foreground hover:border-foreground/20 hover:bg-foreground/[0.05] hover:text-foreground',
       )}
       disabled={busy}
       onClick={onClick}

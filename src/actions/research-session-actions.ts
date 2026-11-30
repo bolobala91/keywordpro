@@ -40,8 +40,19 @@ const filtersSchema = z.object({
 
 const endpointSelectionSchema = z
   .object({
+    keywordDiscovery: z.boolean().optional(),
+    googleAds: z.object({
+      mode: z.enum(['ideas', 'historical']),
+      geo: z.number().int().positive(),
+      language: z.number().int().positive(),
+      network: z.enum(['GOOGLE_SEARCH', 'GOOGLE_SEARCH_AND_PARTNERS']),
+      includeAdultKeywords: z.boolean(),
+      limit: z.number().int().min(1).max(1000),
+      url: z.string().max(2048).optional().nullable(),
+      keywordText: z.string().optional(),
+    }).optional(),
     providers: z
-      .array(z.enum(['dataforseo']))
+      .array(z.enum(['dataforseo', 'google_ads']))
       .default([]),
     sources: z
       .array(z.enum(['keywords', 'serp']))

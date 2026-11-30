@@ -36,6 +36,7 @@ export type ReportInput = {
   rows: Row[];
   stats: KeywordAnalytics;
   title: string;
+  sourceNote?: string;
 };
 
 /** Build the report and hand it to the browser as a download. */
@@ -53,7 +54,9 @@ export async function buildKeywordReport({
   rows,
   stats,
   title,
+  sourceNote,
 }: ReportInput): Promise<Doc> {
+  const isGoogleAds = endpointType.startsWith('google_ads.');
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
 
@@ -88,6 +91,12 @@ export async function buildKeywordReport({
   doc.setTextColor(...INK.muted);
   doc.text(`${endpointType} · ${stats.count} keywords`, MARGIN, y);
   y += 20;
+  if (sourceNote) {
+    const lines = doc.splitTextToSize(sourceNote, contentWidth);
+    doc.setFontSize(8);
+    doc.text(lines, MARGIN, y);
+    y += lines.length * 10 + 12;
+  }
 
   doc.setDrawColor(...INK.rule);
   doc.line(MARGIN, y, PAGE.width - MARGIN, y);
@@ -96,11 +105,13 @@ export async function buildKeywordReport({
   // Headline figures, three across
   const figures: Array<[string, string]> = [
     ['Keywords', stats.count.toLocaleString('en-US')],
-    ['Total volume', compact(stats.totalVolume)],
-    ['Median CPC', stats.medianCpc === null ? '-' : `$${stats.medianCpc.toFixed(2)}`],
+    ['Total volume', isGoogleAds && stats.medianVolume === null ? '-' : compact(stats.totalVolume)],
+    isGoogleAds
+      ? ['Median volume', stats.medianVolume === null ? '-' : compact(stats.medianVolume)]
+      : ['Median CPC', stats.medianCpc === null ? '-' : `$${stats.medianCpc.toFixed(2)}`],
     [
-      'Median difficulty',
-      stats.medianDifficulty === null ? '-' : String(Math.round(stats.medianDifficulty)),
+      isGoogleAds ? 'Volume history' : 'Median difficulty',
+      isGoogleAds ? `${stats.monthly.length} months` : stats.medianDifficulty === null ? '-' : String(Math.round(stats.medianDifficulty)),
     ],
     ['Rising', `${stats.rising} of ${stats.trendCoverage}`],
     [
@@ -183,7 +194,7 @@ export async function buildKeywordReport({
   y = rankedSection(doc, 'Easiest wins', stats.easiestWins, y, ensure);
 
   // Intent split
-  if (stats.intentSplit.length > 0) {
+  if (stats.intentSplit.some((slice) => slice.name !== 'unknown')) {
     ensure(30 + stats.intentSplit.length * 14);
     sectionHeading(doc, 'Search intent', MARGIN, y);
     y += 16;
@@ -208,7 +219,13 @@ export async function buildKeywordReport({
   sectionHeading(doc, `All ${rows.length} keywords`, MARGIN, y);
   y += 18;
 
-  const columns: Array<{ align?: 'right'; key: string; label: string; width: number }> = [
+  const columns: Array<{ align?: 'right'; key: string; label: string; width: number }> = isGoogleAds ? [
+    { key: 'keyword', label: 'Keyword', width: 180 },
+    { key: 'search_volume', label: 'Volume', width: 58, align: 'right' },
+    { key: 'competition_index', label: 'Ads comp.', width: 65, align: 'right' },
+    { key: 'low_top_of_page_bid', label: 'Bid low', width: 92, align: 'right' },
+    { key: 'high_top_of_page_bid', label: 'Bid high', width: 92, align: 'right' },
+  ] : [
     { key: 'keyword', label: 'Keyword', width: 200 },
     { key: 'search_volume', label: 'Volume', width: 58, align: 'right' },
     { key: 'difficulty', label: 'KD', width: 34, align: 'right' },
@@ -260,6 +277,8 @@ export async function buildKeywordReport({
 
       if (column.key === 'search_volume') {
         text = typeof raw === 'number' ? compact(raw) : '-';
+      } else if (['competition_index', 'low_top_of_page_bid', 'high_top_of_page_bid'].includes(column.key)) {
+        text = typeof raw === 'number' ? raw.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '-';
       } else if (column.key === 'cpc') {
         text = typeof raw === 'number' ? `$${raw.toFixed(2)}` : '-';
       } else if (column.key === 'difficulty') {

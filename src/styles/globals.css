@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./research-theme.css";
 @source "../**/*.{js,jsx,ts,tsx,mdx}";
 @source "../../content/**/*.{md,mdx}";
 
@@ -514,22 +515,22 @@
     outline: none;
   }
   .recharts-surface:focus-visible {
-    outline: 1px solid rgba(255, 255, 255, 0.22);
+    outline: 1px solid var(--border);
     outline-offset: 6px;
     border-radius: 8px;
   }
 
-  /* Native select popups take their colours from the page's colour scheme,
-     not from the select's own classes. The app never declares one, so the
-     option list opened in the OS light theme with the app's grey text on
-     white. Dark, everywhere, with the console's surfaces. */
+  /* Native options follow the active theme, including an explicit user choice. */
   select {
+    color-scheme: light;
+  }
+  .dark select {
     color-scheme: dark;
   }
   select option,
   select optgroup {
-    background-color: #1d1d1c;
-    color: #ede7dc;
+    background-color: var(--research-field);
+    color: var(--foreground);
   }
 }
 

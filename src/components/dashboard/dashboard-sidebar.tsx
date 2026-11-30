@@ -32,7 +32,8 @@ const appQualifier = 'Pro';
  * Standalone build. The upstream version was 1,408 lines built around a project
  * selector, an article gallery, a legacy project bridge and a page-exit
  * navigation authority. There are no projects or articles here, so the sidebar
- * is the logo, the research session list, and a link to Connections.
+ * is the logo, the research session list, a link to the Google Keyword Planner
+ * source, and a link to Connections.
  */
 export function DashboardSidebar({
   ...props
@@ -90,13 +91,13 @@ export function DashboardSidebar({
                 title="New keyword research"
                 className={cn(
                   'flex h-8 w-full items-center gap-2 rounded-md transition-colors',
-                  'cursor-pointer hover:bg-white/[0.055]',
+                  'cursor-pointer hover:bg-foreground/[0.055]',
                   isCollapsed ? 'justify-center px-0' : 'px-1.5',
                 )}
               >
                 <Logo
                   className={cn(
-                    'text-[#F4F1EA]',
+                    'text-foreground',
                     isCollapsed ? 'size-7' : undefined,
                   )}
                 />
@@ -104,11 +105,11 @@ export function DashboardSidebar({
                   // Two weights on one line: the name carries the size, the
                   // qualifier stays small so it reads as a suffix rather than
                   // a second word competing with it.
-                  <span className="flex min-w-0 items-baseline gap-1.5 truncate font-semibold text-[#F4F1EA] tracking-tight">
+                  <span className="flex min-w-0 items-baseline gap-1.5 truncate font-semibold text-foreground tracking-tight">
                     <span className="truncate text-xl leading-none">
                       {appName}
                     </span>
-                    <span className="text-base leading-none text-[#F4F1EA]/65">
+                    <span className="text-base leading-none text-foreground/65">
                       {appQualifier}
                     </span>
                   </span>

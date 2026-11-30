@@ -3,8 +3,9 @@
 import { QueryProvider } from '@/components/providers/query-provider';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { websiteConfig } from '@/config/website';
-import { ThemeProvider } from 'next-themes';
+import { ThemeProvider, useTheme } from 'next-themes';
 import type { ReactNode } from 'react';
+import { Toaster } from 'sonner';
 
 interface ProvidersProps {
   children: ReactNode;
@@ -29,7 +30,13 @@ export function Providers({ children }: ProvidersProps) {
         disableTransitionOnChange
       >
         <TooltipProvider>{children}</TooltipProvider>
+        <ThemeToaster />
       </ThemeProvider>
     </QueryProvider>
   );
+}
+
+function ThemeToaster() {
+  const { resolvedTheme } = useTheme();
+  return <Toaster theme={resolvedTheme === 'dark' ? 'dark' : 'light'} richColors position="top-right" offset={64} />;
 }

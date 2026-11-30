@@ -102,29 +102,29 @@ function ParameterField({
   };
   if (config.input === 'hidden') return null;
   const commonClass =
-    'h-10 w-full rounded-xl border border-white/10 bg-[#1D1D1C] px-3 text-[#EDE7DC] text-sm outline-none transition placeholder:text-white/28 hover:border-white/16 focus:border-[#F2A65A]/65 disabled:cursor-not-allowed disabled:opacity-55';
+    'h-10 w-full rounded-xl border border-foreground/10 bg-field px-3 text-foreground text-sm outline-none transition placeholder:text-foreground/28 hover:border-foreground/16 focus:border-research-accent/65 disabled:cursor-not-allowed disabled:opacity-55';
 
   const Icon = iconFor(field);
 
   return (
     <label
-      className="grid gap-1.5 text-[#9F9A92] text-xs"
+      className="grid gap-1.5 text-muted-foreground text-xs"
       htmlFor={controlId}
     >
       <span className="inline-flex items-center gap-1.5">
-        <Icon className="size-3 text-[#7D7870]" />
+        <Icon className="size-3 text-subtle" />
         {config.label}
-        {required ? <span className="ml-0.5 text-[#F08A78]">*</span> : null}
+        {required ? <span className="ml-0.5 text-negative">*</span> : null}
       </span>
       {config.input === 'toggle' ? (
         <button
           aria-checked={toggleValue(value)}
           className={cn(
             'inline-flex h-10 w-full items-center justify-between gap-3 rounded-xl border px-3 text-left text-sm transition',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2A65A]/45',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-research-accent/45',
             toggleValue(value)
-              ? 'border-[#F2A65A]/45 bg-[#F2A65A]/10 text-[#EDE7DC]'
-              : 'border-white/10 bg-[#1D1D1C] text-[#9F9A92] hover:border-white/16',
+              ? 'border-research-accent/45 bg-research-accent/10 text-foreground'
+              : 'border-foreground/10 bg-field text-muted-foreground hover:border-foreground/16',
             disabled ? 'cursor-not-allowed opacity-55' : null,
           )}
           disabled={disabled}
@@ -137,14 +137,14 @@ function ParameterField({
           <span
             className={cn(
               'relative h-5 w-9 shrink-0 rounded-full transition-colors duration-200',
-              toggleValue(value) ? 'bg-[#F2A65A]' : 'bg-white/14',
+              toggleValue(value) ? 'bg-research-accent' : 'bg-foreground/14',
             )}
           >
             <span
               className={cn(
                 // See the note in EndpointTabs: pin the origin with left-0.5 so
                 // the translate is measured from a known point.
-                'absolute top-0.5 left-0.5 size-4 rounded-full bg-[#171512] transition-transform duration-200 ease-out',
+                'absolute top-0.5 left-0.5 size-4 rounded-full bg-on-selected transition-transform duration-200 ease-out',
                 toggleValue(value) ? 'translate-x-4' : 'translate-x-0',
               )}
             />
@@ -191,7 +191,7 @@ function ParameterField({
         />
       )}
       {config.helper ? (
-        <span className="text-[#7D7870] text-[11px]">{config.helper}</span>
+        <span className="text-subtle text-[11px]">{config.helper}</span>
       ) : null}
     </label>
   );
@@ -228,7 +228,7 @@ export function ParameterForm({
 
   if (!endpoint) {
     return (
-      <div className="rounded-xl border border-white/8 bg-[#1D1D1C] px-3 py-3 text-[#9F9A92] text-sm">
+      <div className="rounded-xl border border-foreground/8 bg-field px-3 py-3 text-muted-foreground text-sm">
         Pick a sub-category above to see endpoints.
       </div>
     );
@@ -256,7 +256,7 @@ export function ParameterForm({
   return (
     <div className="grid gap-3">
       {endpoint.stub ? (
-        <div className="flex items-start gap-2 rounded-xl border border-[#F2A65A]/24 bg-[#F2A65A]/10 px-3 py-2.5 text-[#F2C48A] text-xs leading-5">
+        <div className="flex items-start gap-2 rounded-xl border border-research-accent/24 bg-research-accent/10 px-3 py-2.5 text-research-accent text-xs leading-5">
           <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
           <span>
             Account access required. The endpoint is visible so you can prepare
@@ -282,7 +282,7 @@ export function ParameterForm({
       ) : null}
 
       {startsExpanded ? (
-        <p className="text-[#9F9A92] text-xs leading-5">
+        <p className="text-muted-foreground text-xs leading-5">
           This endpoint accepts several ways to identify the target. Fill in at
           least one.
         </p>
@@ -291,7 +291,7 @@ export function ParameterForm({
       {optionalFields.length > 0 ? (
         <div className="grid gap-2">
           <button
-            className="w-fit rounded-lg border border-white/10 px-2.5 py-1.5 text-[#9F9A92] text-xs transition hover:border-white/18 hover:text-[#EDE7DC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2A65A]/45"
+            className="w-fit rounded-lg border border-foreground/10 px-2.5 py-1.5 text-muted-foreground text-xs transition hover:border-foreground/18 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-research-accent/45"
             disabled={disabled}
             onClick={() => setShowOptional((value) => !value)}
             type="button"

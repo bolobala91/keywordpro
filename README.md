@@ -54,6 +54,8 @@ available provider data.
 
 - Runs a guided, market-aware report with up to 19 calls covering volume, CPC,
   difficulty, intent, trends, SERP competitors, and related terms.
+- Reads the Google Ads Keyword Planner for keyword ideas and historical metrics
+  as a separate source, with its own market and language targeting.
 - Offers 94 markets and all 46 languages supported by the guided keyword
   report. The picker shows the complete report catalog, prevents invalid
   country-language pairs, and skips unsupported Bing or Amazon calls before
@@ -61,11 +63,37 @@ available provider data.
 - Exposes 332 keyword-oriented DataForSEO endpoint definitions in
   Advanced mode.
 - Saves completed reports locally so reopening a report makes no paid API call.
+- Expands a seed into a full related-keyword list with search metrics, charts,
+  exports and optional saved reports.
+- Offers persistent Light, Dark and System appearance from the header theme menu.
 - Exports keyword results as PDF, CSV, and JSON.
 - Displays the estimated cost before a paid run begins.
 
 Keyword Pro admits keyword endpoints only. Website, Social, and Commerce modes
 are not available in the interface or through the run APIs.
+
+## Discover related keywords
+
+Choose **Research mode → Keyword suggestions**, enter a seed keyword, and select
+the market and language. Google Ads loads ideas after a 1.5-second typing pause;
+**Find keywords** also starts the lookup. DataForSEO runs only when you click
+**Find keywords** or press Enter, with the estimated price shown on the button.
+Its discovery mode requests up to 100 related keywords instead of running the
+full report bundle. Advanced mode remains available for individual endpoints.
+
+Results appear in the shared keyword table and charts, with PDF/CSV/JSON export.
+Expand a keyword row to see **Monthly searches** as a chronological bar chart;
+hover or tap a month for its exact search count. This also works in saved reports.
+Google defaults to 100 ideas; change **More options → Result limit** to request
+up to 1,000 when available. **Save report** saves the displayed results without
+another provider call. Typing alone does not add reports to the sidebar.
+Reopening a saved report restores its source, discovery mode and targeting.
+Previews are cached for five minutes; edits or targeting changes cannot display
+an older request as the current result.
+
+Use the sun/moon button at the top right to select **Light**, **Dark** or
+**System**. The choice persists across reloads and applies to research, saved
+reports, settings, charts and notifications.
 
 ## Run locally
 
@@ -135,7 +163,8 @@ security review.
 ```text
 /keyword-pro                        keyword console
 /keyword-pro/research/[sessionId]   saved keyword report
-/settings/connections               DataForSEO credentials
+/keyword-pro/keyword-planner        Redirect to research with Google Ads selected
+/settings/connections               provider credentials
 /settings/profile                   local profile
 /api/v1/research/run                one keyword endpoint
 /api/v1/research/module/run         curated keyword module
@@ -144,16 +173,65 @@ security review.
 
 ## Credentials and cost
 
-DataForSEO credentials can be entered under Settings, Connections or supplied
-through `.env`. Saved values are encrypted with AES-256-GCM and are never sent
-back to the browser in plaintext.
+DataForSEO and Google Ads credentials can be entered under Settings,
+Connections or supplied through `.env`. Saved values are encrypted with
+AES-256-GCM and are never sent back to the browser in plaintext.
 
-Live research calls spend money from the connected DataForSEO account. The
+Live DataForSEO calls spend money from the connected DataForSEO account. The
 available report sources and estimate vary by country and language. The offline
 verification commands do not call a provider and do not spend money.
 
+### Google Keyword Planner
+
+Choose **Source → Google Ads · Keyword Planner** inside `/keyword-pro` to read
+the Google Ads API `KeywordPlanIdeaService` and returns Google's own average
+monthly searches, competition level, competition index, top-of-page bid range,
+and a 12-month volume history. Two modes are exposed: **Keyword suggestions**
+expands a seed keyword or landing page URL, and **Historical metrics** measures
+a keyword list you already have.
+
+Both providers use the same research console, volume/history charts, sortable
+table, CSV/JSON/PDF exports, saved reports and sidebar pins. Google reports keep
+their provider, mode, targeting and other options when reopened, without another
+API call. Changing provider or Google options saves a new report rather than
+replacing the previous one. The old Planner URL redirects to this console.
+
+Metrics keep their original meaning: Google Ads competition measures ad
+competition, not SEO difficulty; top-of-page bids are not average CPC. Google
+does not supply difficulty, intent, backlinks or SERP rankings, so their charts
+are omitted for this source. Saved reports provide research history; this does
+not add scheduled rank tracking.
+
+Setup is entered under Settings, Connections or through `.env`. Two values are
+always required:
+
+| Setting | Where it comes from |
+| --- | --- |
+| Google Cloud API access | Enable the Google Ads API in the identity's Cloud project; production accounts need Explorer, Basic, or Standard access |
+| Customer ID | The Ads account to query, with or without dashes |
+| Manager account ID | Optional; only when reaching the account through a manager |
+
+Then one of two identities:
+
+| Identity | What it needs |
+| --- | --- |
+| **Service account** (recommended) | A key file path. The service account's `client_email` must also be added as a user inside the Google Ads account (Admin → Access and security), or every call fails with `NOT_ADS_USER`. The key is read from that path and never copied into the database or the repository. |
+| OAuth2 refresh token | A client created in the Google **Cloud console** → APIs & Services → Credentials, plus a refresh token issued by a consent flow with the `adwords` scope. Ignored while a service-account key file is set. |
+
+Developer tokens are optional legacy settings. Google sunset them on September
+9, 2026; access levels now belong to the Google Cloud project that owns the
+OAuth client or service account. Manage access on the project's Google Ads API
+Overview page, following [Google's migration guide](https://developers.google.com/google-ads/api/docs/api-policy/developer-token).
+The app does not send a developer-token header when the field is empty.
+
+Google Ads API calls are quota-metered rather than billed per request, so this
+source shows no cost estimate. The API version is pinned in code (currently
+`v26`) and can be overridden with `GOOGLE_ADS_API_VERSION` without a code change.
+Bid amounts use the Google Ads account's currency, regardless of the selected
+search market; they are not converted to USD.
+
 Keyword Pro is an independent project and is not affiliated with or endorsed
-by DataForSEO.
+by DataForSEO or Google.
 
 ## Community
 

@@ -68,6 +68,22 @@ export const keywordProApiCredentials = pgTable(
     userId: text('user_id').primaryKey(),
     dataforseoLogin: text('dataforseo_login'),
     dataforseoPassword: text('dataforseo_password'),
+    /**
+     * Google Ads API (Keyword Planner). Five of these are secrets; the two
+     * account identifiers are not, and are stored in the clear so "which
+     * account am I billing" stays answerable from the Connections tab.
+     */
+    googleAdsDeveloperToken: text('google_ads_developer_token'),
+    googleAdsClientId: text('google_ads_client_id'),
+    googleAdsClientSecret: text('google_ads_client_secret'),
+    googleAdsRefreshToken: text('google_ads_refresh_token'),
+    googleAdsCustomerId: text('google_ads_customer_id'),
+    googleAdsLoginCustomerId: text('google_ads_login_customer_id'),
+    /**
+     * Path to a service-account key file, the alternative identity to the OAuth
+     * refresh token above. The path is stored; the key is not.
+     */
+    googleAdsServiceAccountPath: text('google_ads_service_account_path'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
   },

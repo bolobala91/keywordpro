@@ -20,6 +20,7 @@ import {
   DIFFICULTY_COLORS,
   intentColor,
 } from '@/components/research-console/results/charts/palette';
+import { monthlySearchPoints } from '@/components/research-console/results/format';
 import { getProjectorOverride } from '@/lib/research/endpoint-overrides';
 import { getEndpointByType } from '@/lib/research/endpoints';
 import { buildKeywordReport } from '@/lib/research/pdf-report';
@@ -65,6 +66,50 @@ function project(type: string, fixture: string): Array<Record<string, unknown>> 
 const palette = { intentColor, difficultyColors: DIFFICULTY_COLORS };
 
 console.log('Keyword analytics\n');
+
+// Individual keyword history must preserve dates and distinguish missing data
+// from an actual zero, including across a year boundary.
+{
+  console.log('  Monthly search chart');
+  const input = Object.freeze([
+    Object.freeze({ year: 2026, month: 1, search_volume: 0 }),
+    Object.freeze({ year: 2025, month: 12, search_volume: null }),
+    Object.freeze({ year: 2025, month: 11, search_volume: 6600 }),
+    Object.freeze({ year: 2025, month: 10, search_volume: 8100 }),
+  ]);
+  const points = monthlySearchPoints(input);
+  check(
+    'sorts newest-first history chronologically across years',
+    points.map((point) => point.label).join(',') === '10/2025,11/2025,12/2025,01/2026',
+  );
+  check(
+    'keeps exact volumes, unavailable months and actual zeroes distinct',
+    JSON.stringify(points.map((point) => point.volume)) === '[8100,6600,null,0]',
+  );
+  check('leaves provider records unchanged', input[0].year === 2026 && input[3].month === 10);
+  check('supports a single month', monthlySearchPoints([input[0]]).length === 1);
+  check(
+    'handles absent and empty monthly history',
+    [undefined, null, {}, []].every((value) => monthlySearchPoints(value).length === 0),
+  );
+  check(
+    'omits records without a valid calendar month',
+    monthlySearchPoints([
+      null, [], {},
+      { year: 2025, month: 0, search_volume: 10 },
+      { year: 2025, month: 13, search_volume: 10 },
+      { year: 2025, month: 1.5, search_volume: 10 },
+      { year: 0, month: 1, search_volume: 10 },
+      { year: 2025.5, month: 1, search_volume: 10 },
+    ]).length === 0,
+  );
+  check(
+    'does not turn missing or invalid volumes into zero searches',
+    [undefined, -1, Number.NaN, Number.POSITIVE_INFINITY, '8100'].every((search_volume) =>
+      monthlySearchPoints([{ year: 2025, month: 10, search_volume }])[0]?.volume === null,
+    ),
+  );
+}
 
 // ---------------------------------------------------------------------------
 // A synthetic 92-month series long enough to exercise every window.

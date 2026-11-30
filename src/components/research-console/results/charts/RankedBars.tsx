@@ -24,7 +24,7 @@ export function RankedBars({
   tone?: 'accent' | 'positive';
 }) {
   if (items.length === 0) {
-    return <p className="py-6 text-center text-[#5E5A54] text-xs">{emptyLabel}</p>;
+    return <p className="py-6 text-center text-faint text-xs">{emptyLabel}</p>;
   }
 
   return (
@@ -32,25 +32,25 @@ export function RankedBars({
       {items.map((item, index) => (
         <li className="group grid gap-1" key={`${item.label}-${index}`}>
           <div className="flex items-baseline gap-2">
-            <span className="w-4 shrink-0 tabular-nums text-[#5E5A54] text-[10px]">
+            <span className="w-4 shrink-0 tabular-nums text-faint text-[10px]">
               {index + 1}
             </span>
             <span
-              className="min-w-0 flex-1 truncate text-[#D7D1C8] text-xs"
+              className="min-w-0 flex-1 truncate text-foreground text-xs"
               title={item.label}
             >
               {item.label}
             </span>
             {item.meta ? (
-              <span className="shrink-0 text-[#7D7870] text-[10px] tabular-nums">
+              <span className="shrink-0 text-subtle text-[10px] tabular-nums">
                 {item.meta}
               </span>
             ) : null}
-            <span className="shrink-0 tabular-nums text-[#EDE7DC] text-xs">
+            <span className="shrink-0 tabular-nums text-foreground text-xs">
               {compactNumber(item.value)}
             </span>
           </div>
-          <div className="ml-6 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+          <div className="ml-6 h-1.5 overflow-hidden rounded-full bg-foreground/[0.06]">
             <div
               className={cn(
                 'h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none',

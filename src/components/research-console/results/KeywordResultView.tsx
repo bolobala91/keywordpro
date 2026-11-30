@@ -7,14 +7,14 @@ import {
   ChevronRight,
   ChevronUp,
 } from 'lucide-react';
-import { Fragment, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useMemo, useRef, useState } from 'react';
 import {
   compactNumber,
   currency,
   labelize,
   median,
   num,
-  orderedMonthly,
+  monthlySearchPoints,
   genericCell,
   isRecord,
 } from './format';
@@ -31,7 +31,10 @@ import { ReportActions } from './ReportActions';
 import { RunReport } from './RunReport';
 import type { SourceReport } from '@/lib/research/keyword-merge';
 import { type Column, type Row, resolveKeywordColumns } from './keyword-columns';
-import { Sparkline } from './Sparkline';
+
+const MonthlySearchChart = lazy(() =>
+  import('./charts/KeywordCharts').then((module) => ({ default: module.MonthlySearchChart })),
+);
 
 const PAGE_SIZE = 25;
 
@@ -142,7 +145,7 @@ export function KeywordResultView({
 
   if (rows.length === 0) {
     return (
-      <div className="rounded-2xl border border-white/8 bg-[#1A1A19] p-4 text-[#9F9A92] text-sm">
+      <div className="rounded-2xl border border-foreground/8 bg-panel p-4 text-muted-foreground text-sm">
         The endpoint answered successfully but returned no rows.
       </div>
     );
@@ -182,6 +185,7 @@ export function KeywordResultView({
         difficultyColors: DIFFICULTY_COLORS,
       }),
       title: reportTitle,
+      sourceNote,
     });
   }
 
@@ -201,9 +205,19 @@ export function KeywordResultView({
     );
   }
 
+  const isGoogleAds = meta?.provider === 'google_ads';
+  const googleTargeting = isRecord(meta?.targeting) ? meta.targeting : null;
+  const sourceNote = isGoogleAds
+    ? `Google Ads · ${meta?.mode === 'historical' ? 'Historical metrics' : 'Keyword ideas'} · ${googleTargeting?.geoLabel ?? ''} · ${googleTargeting?.languageLabel ?? ''} · ${googleTargeting?.network === 'GOOGLE_SEARCH_AND_PARTNERS' ? 'Google search and partners' : 'Google search'}. Bids are in the Google Ads account currency. Average CPC, SEO difficulty, search intent, backlinks and SERP rankings are not supplied by this source.`
+    : undefined;
+
   return (
     <div className="grid gap-3">
-      {showDashboard ? (
+      {sourceNote && <p className="rounded-xl border border-foreground/8 bg-panel px-4 py-3 text-xs leading-5 text-muted-foreground">
+        {sourceNote}
+        {meta?.truncated === true && ` Showing ${rows.length} of ${typeof meta.totalSize === 'number' ? meta.totalSize.toLocaleString('en-US') : 'more available'} ideas. Increase the result limit to retrieve more.`}
+      </p>}
+      {showDashboard || isGoogleAds ? (
         <ReportActions
           cost={
             typeof meta?.totalCost === 'number'
@@ -234,10 +248,10 @@ export function KeywordResultView({
         />
       ) : null}
 
-      <div className="min-w-0 rounded-2xl border border-white/8 bg-[#1A1A19]">
+      <div className="min-w-0 rounded-2xl border border-foreground/8 bg-panel">
       {/* Social rows have their own dashboard above; "Keywords 12, volume 0"
           would be nonsense over a list of posts. */}
-      {showDashboard || String(meta?.kind ?? '').startsWith('social') ? null : (
+      {showDashboard || isGoogleAds || String(meta?.kind ?? '').startsWith('social') ? null : (
         <SummaryTiles meta={meta} rows={rows} />
       )}
 
@@ -245,7 +259,7 @@ export function KeywordResultView({
         cost={cost}
         endpointType={endpointType}
         extraColumnCount={extra.length}
-        onDownloadPdf={showDashboard ? downloadPdf : undefined}
+        onDownloadPdf={showDashboard || isGoogleAds ? downloadPdf : undefined}
         onToggleColumns={() => {
           setExpanded(null);
           setShowAllColumns((value) => !value);
@@ -256,12 +270,12 @@ export function KeywordResultView({
         visibleColumns={exportColumns}
       />
 
-      <div className="overflow-x-auto">
+      <div className="@container overflow-x-auto">
         <table className="w-full border-collapse text-left text-xs">
           <thead>
-            <tr className="border-white/8 border-b bg-white/[0.02]">
+            <tr className="border-foreground/8 border-b bg-foreground/[0.02]">
               <th
-                className="sticky left-0 z-20 w-8 bg-[#1D1D1C] px-2 py-2"
+                className="sticky left-0 z-20 w-8 bg-field px-2 py-2"
                 scope="col"
               >
                 <span className="sr-only">Expand row</span>
@@ -287,21 +301,21 @@ export function KeywordResultView({
                 <Fragment key={`kw-${absoluteIndex}`}>
                   <tr
                     className={cn(
-                      'border-white/6 border-b transition-colors',
-                      isOpen ? 'bg-white/[0.045]' : 'hover:bg-white/[0.025]',
+                      'border-foreground/6 border-b transition-colors',
+                      isOpen ? 'bg-foreground/[0.045]' : 'hover:bg-foreground/[0.025]',
                     )}
                     key={`row-${absoluteIndex}`}
                   >
                     <td
                       className={cn(
                         'sticky left-0 z-10 px-2 py-2 align-middle',
-                        isOpen ? 'bg-[#201F1E]' : 'bg-[#1A1A19]',
+                        isOpen ? 'bg-panel' : 'bg-panel',
                       )}
                     >
                       <button
                         aria-expanded={isOpen}
                         aria-label={isOpen ? 'Hide all fields' : 'Show all fields'}
-                        className="inline-flex size-5 items-center justify-center rounded-md text-[#7D7870] transition hover:bg-white/10 hover:text-[#EDE7DC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2A65A]/45"
+                        className="inline-flex size-5 items-center justify-center rounded-md text-subtle transition hover:bg-foreground/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-research-accent/45"
                         onClick={() => setExpanded(isOpen ? null : absoluteIndex)}
                         type="button"
                       >
@@ -324,7 +338,7 @@ export function KeywordResultView({
                             sticky &&
                               cn(
                                 'sticky left-8 z-10',
-                                isOpen ? 'bg-[#201F1E]' : 'bg-[#1A1A19]',
+                                isOpen ? 'bg-panel' : 'bg-panel',
                               ),
                           )}
                           key={column.key}
@@ -337,7 +351,7 @@ export function KeywordResultView({
                   {isOpen ? (
                     <tr key={`detail-${absoluteIndex}`}>
                       <td
-                        className="border-white/6 border-b bg-[#151514] px-4 py-3"
+                        className="border-foreground/6 border-b bg-panel px-4 py-3"
                         colSpan={columns.length + 1}
                       >
                         <RowDetail row={row} />
@@ -382,7 +396,7 @@ function SortableHeader({
       className={cn(
         'px-3 py-2 font-medium',
         column.width,
-        sticky && 'sticky left-8 z-20 bg-[#1D1D1C]',
+        sticky && 'sticky left-8 z-20 bg-field',
       )}
       scope="col"
       title={column.title}
@@ -391,7 +405,7 @@ function SortableHeader({
         className={cn(
           'inline-flex w-full items-center gap-1 text-[10px] uppercase tracking-[0.1em] transition',
           column.numeric && 'justify-end',
-          active ? 'text-[#F2A65A]' : 'text-[#8E8880] hover:text-[#EDE7DC]',
+          active ? 'text-research-accent' : 'text-muted-foreground hover:text-foreground',
         )}
         onClick={() => onSort(column.key)}
         type="button"
@@ -419,7 +433,7 @@ function RowDetail({ row }: { row: Row }) {
   const structures: Array<[string, unknown]> = [];
 
   for (const [key, value] of Object.entries(row)) {
-    if (key === '_full') continue;
+    if (key === '_full' || key === 'monthly_searches') continue;
     if (value === null || value === undefined || value === '') continue;
     if (Array.isArray(value) || isRecord(value)) {
       if (Array.isArray(value) && value.length === 0) continue;
@@ -429,33 +443,38 @@ function RowDetail({ row }: { row: Row }) {
     }
   }
 
-  const history = orderedMonthly(row.monthly_searches);
+  const history = monthlySearchPoints(row.monthly_searches);
 
   return (
-    <div className="grid gap-3">
-      {history.length >= 2 ? (
-        <div className="flex items-center gap-3 rounded-xl border border-white/8 bg-[#1A1A19] px-3 py-2">
-          <Sparkline height={34} values={history} width={220} />
-          <div className="text-[11px] text-[#9F9A92] leading-4">
-            <div className="text-[#EDE7DC]">
-              {history.length} months of history
-            </div>
-            <div>
-              peak {compactNumber(Math.max(...history))} · low{' '}
-              {compactNumber(Math.min(...history))}
-            </div>
-          </div>
-        </div>
+    <div className="grid max-w-[calc(100cqw-2rem)] gap-3">
+      {Array.isArray(row.monthly_searches) ? (
+        <figure className="min-w-0 rounded-xl border border-foreground/8 bg-panel px-3 py-3">
+          <figcaption className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+            <span className="font-medium text-foreground">Monthly searches</span>
+            <span className="text-[11px] text-muted-foreground">
+              {history.length} {history.length === 1 ? 'month' : 'months'}
+            </span>
+          </figcaption>
+          <Suspense fallback={<div className="h-[230px] animate-pulse rounded-lg bg-field" />}>
+            <MonthlySearchChart data={history} />
+          </Suspense>
+          {history.some((point) => point.volume !== null) ? (
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Hover or tap a month to see searches.
+              {history.some((point) => point.volume === null) ? ' Months without data have no bar.' : ''}
+            </p>
+          ) : null}
+        </figure>
       ) : null}
 
       <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
         {scalars.map(([key, value]) => (
           <div
-            className="flex items-baseline justify-between gap-3 border-white/5 border-b py-1"
+            className="flex items-baseline justify-between gap-3 border-foreground/5 border-b py-1"
             key={key}
           >
-            <span className="text-[#7D7870] text-[11px]">{labelize(key)}</span>
-            <span className="truncate text-[#D7D1C8] text-[11px]">
+            <span className="text-subtle text-[11px]">{labelize(key)}</span>
+            <span className="truncate text-foreground text-[11px]">
               {genericCell(value)}
             </span>
           </div>
@@ -466,13 +485,13 @@ function RowDetail({ row }: { row: Row }) {
         <div className="grid gap-1.5">
           {structures.map(([key, value]) => (
             <details className="group" key={key}>
-              <summary className="cursor-pointer text-[#8E8880] text-[11px] transition hover:text-[#EDE7DC]">
+              <summary className="cursor-pointer text-muted-foreground text-[11px] transition hover:text-foreground">
                 {labelize(key)}
-                <span className="ml-1.5 text-[#5E5A54]">
+                <span className="ml-1.5 text-faint">
                   {Array.isArray(value) ? `${value.length} items` : 'object'}
                 </span>
               </summary>
-              <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-[#111110] p-2 text-[#9F9A92] text-[10px] leading-4">
+              <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-panel p-2 text-muted-foreground text-[10px] leading-4">
                 {JSON.stringify(value, null, 2)}
               </pre>
             </details>
@@ -482,10 +501,10 @@ function RowDetail({ row }: { row: Row }) {
 
       {full ? (
         <details>
-          <summary className="cursor-pointer text-[#8E8880] text-[11px] transition hover:text-[#EDE7DC]">
+          <summary className="cursor-pointer text-muted-foreground text-[11px] transition hover:text-foreground">
             Complete provider record for this keyword
           </summary>
-          <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-[#111110] p-2 text-[#9F9A92] text-[10px] leading-4">
+          <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-panel p-2 text-muted-foreground text-[10px] leading-4">
             {JSON.stringify(full, null, 2)}
           </pre>
         </details>
@@ -564,17 +583,17 @@ function SummaryTiles({
   }
 
   return (
-    <div className="grid grid-cols-2 gap-px border-white/8 border-b bg-white/[0.06] sm:grid-cols-3 lg:grid-cols-6">
+    <div className="grid grid-cols-2 gap-px border-foreground/8 border-b bg-foreground/[0.06] sm:grid-cols-3 lg:grid-cols-6">
       {tiles.map((tile) => (
-        <div className="bg-[#1A1A19] px-3 py-2.5" key={tile.label}>
-          <div className="text-[#7D7870] text-[10px] uppercase tracking-[0.1em]">
+        <div className="bg-panel px-3 py-2.5" key={tile.label}>
+          <div className="text-subtle text-[10px] uppercase tracking-[0.1em]">
             {tile.label}
           </div>
-          <div className="mt-0.5 truncate font-medium text-[#EDE7DC] text-sm capitalize">
+          <div className="mt-0.5 truncate font-medium text-foreground text-sm capitalize">
             {tile.value}
           </div>
           {tile.hint ? (
-            <div className="truncate text-[#5E5A54] text-[10px]">{tile.hint}</div>
+            <div className="truncate text-faint text-[10px]">{tile.hint}</div>
           ) : null}
         </div>
       ))}
@@ -597,7 +616,7 @@ function Pager({
   const to = Math.min(total, (page + 1) * PAGE_SIZE);
 
   return (
-    <div className="flex items-center justify-between gap-3 border-white/8 border-t px-3 py-2 text-[#7D7870] text-[11px]">
+    <div className="flex items-center justify-between gap-3 border-foreground/8 border-t px-3 py-2 text-subtle text-[11px]">
       <span className="tabular-nums">
         {from.toLocaleString('en-US')}–{to.toLocaleString('en-US')} of{' '}
         {total.toLocaleString('en-US')}
@@ -606,7 +625,7 @@ function Pager({
         <div className="flex items-center gap-1">
           <button
             aria-label="Previous page"
-            className="inline-flex size-6 items-center justify-center rounded-md transition hover:bg-white/10 hover:text-[#EDE7DC] disabled:opacity-35 disabled:hover:bg-transparent"
+            className="inline-flex size-6 items-center justify-center rounded-md transition hover:bg-foreground/10 hover:text-foreground disabled:opacity-35 disabled:hover:bg-transparent"
             disabled={page === 0}
             onClick={() => onChange(page - 1)}
             type="button"
@@ -618,7 +637,7 @@ function Pager({
           </span>
           <button
             aria-label="Next page"
-            className="inline-flex size-6 items-center justify-center rounded-md transition hover:bg-white/10 hover:text-[#EDE7DC] disabled:opacity-35 disabled:hover:bg-transparent"
+            className="inline-flex size-6 items-center justify-center rounded-md transition hover:bg-foreground/10 hover:text-foreground disabled:opacity-35 disabled:hover:bg-transparent"
             disabled={page >= pageCount - 1}
             onClick={() => onChange(page + 1)}
             type="button"

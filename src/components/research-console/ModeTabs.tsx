@@ -32,7 +32,7 @@ export function ModeTabs({
   return (
     <div
       aria-label="Keyword mode"
-      className="inline-flex rounded-2xl border border-white/10 bg-[#1D1D1C] p-1"
+      className="inline-flex rounded-2xl border border-foreground/10 bg-field p-1"
       role="tablist"
     >
       {options.map((option, index) => {
@@ -49,12 +49,12 @@ export function ModeTabs({
               }
               aria-selected={active}
               className={cn(
-                'group inline-flex h-9 items-center justify-center overflow-hidden rounded-xl text-sm transition-[background-color,color,box-shadow] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2A65A]/55',
+                'group inline-flex h-9 items-center justify-center overflow-hidden rounded-xl text-sm transition-[background-color,color,box-shadow] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-research-accent/55',
                 active
-                  ? 'gap-1.5 bg-[#EDE7DC] px-3 text-[#171512]'
+                  ? 'gap-1.5 bg-selected px-3 text-on-selected'
                   : locked
-                    ? 'w-9 cursor-not-allowed px-0 text-white/28'
-                    : 'w-9 px-0 text-white/54 hover:bg-white/[0.055] hover:text-white/86',
+                    ? 'w-9 cursor-not-allowed px-0 text-foreground/28'
+                    : 'w-9 px-0 text-foreground/54 hover:bg-foreground/[0.055] hover:text-foreground/86',
               )}
               onClick={() => {
                 if (!locked) onChange(option.value);
@@ -81,7 +81,7 @@ export function ModeTabs({
                     reads as an afterthought; this one is immediate. */}
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute -top-9 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg border border-white/10 bg-[#252524] px-2.5 py-1 text-[#EDE7DC] text-[11px] opacity-0 shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-opacity duration-150 group-hover/tab:opacity-100"
+                  className="pointer-events-none absolute -top-9 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg border border-foreground/10 bg-raised px-2.5 py-1 text-foreground text-[11px] opacity-0 shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-opacity duration-150 group-hover/tab:opacity-100"
                 >
                   {option.label} · {locked}
                 </span>

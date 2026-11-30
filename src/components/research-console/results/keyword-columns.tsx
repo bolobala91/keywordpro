@@ -31,21 +31,21 @@ export type Column = {
 };
 
 const INTENT_TONES: Record<string, string> = {
-  commercial: 'border-[#E8B673]/35 bg-[#E8B673]/12 text-[#E8B673]',
-  informational: 'border-[#7FA8D9]/35 bg-[#7FA8D9]/12 text-[#7FA8D9]',
-  navigational: 'border-[#B79BD6]/35 bg-[#B79BD6]/12 text-[#B79BD6]',
-  transactional: 'border-[#6FBF8B]/35 bg-[#6FBF8B]/12 text-[#6FBF8B]',
+  commercial: 'border-warning/35 bg-warning/12 text-warning',
+  informational: 'border-info/35 bg-info/12 text-info',
+  navigational: 'border-purple/35 bg-purple/12 text-purple',
+  transactional: 'border-positive/35 bg-positive/12 text-positive',
 };
 
 export function IntentBadge({ value }: { value: unknown }) {
   if (typeof value !== 'string' || !value) {
-    return <span className="text-[#5E5A54]">-</span>;
+    return <span className="text-faint">-</span>;
   }
   return (
     <span
       className={cn(
         'inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wide',
-        INTENT_TONES[value] ?? 'border-white/12 bg-white/5 text-[#9F9A92]',
+        INTENT_TONES[value] ?? 'border-foreground/12 bg-foreground/5 text-muted-foreground',
       )}
     >
       {value}
@@ -65,10 +65,10 @@ export function TrendCell({ value }: { value: unknown }) {
     <span
       className={cn(
         'tabular-nums',
-        tone === 'up' && 'text-[#6FBF8B]',
-        tone === 'down' && 'text-[#E08A7A]',
-        tone === 'flat' && 'text-[#9F9A92]',
-        tone === 'none' && 'text-[#5E5A54]',
+        tone === 'up' && 'text-positive',
+        tone === 'down' && 'text-negative',
+        tone === 'flat' && 'text-muted-foreground',
+        tone === 'none' && 'text-faint',
       )}
     >
       {signedPercent(value)}
@@ -86,19 +86,19 @@ export function TrendCell({ value }: { value: unknown }) {
 function PositionCell({ row }: { row: Row }) {
   const position = num(row.position);
   if (position === null) {
-    return <span className="text-[#5E5A54]">-</span>;
+    return <span className="text-faint">-</span>;
   }
   const previous = num(row.previous_position);
   const delta = previous === null ? null : previous - position;
   const isNew = row.is_new === true;
   return (
     <span className="inline-flex items-baseline gap-1 tabular-nums">
-      <span className="text-[#EDE7DC]">{position}</span>
+      <span className="text-foreground">{position}</span>
       {isNew ? (
-        <span className="text-[#7FA8D9] text-[9px] uppercase">new</span>
+        <span className="text-info text-[9px] uppercase">new</span>
       ) : delta !== null && delta !== 0 ? (
         <span
-          className={cn('text-[10px]', delta > 0 ? 'text-[#6FBF8B]' : 'text-[#E08A7A]')}
+          className={cn('text-[10px]', delta > 0 ? 'text-positive' : 'text-negative')}
         >
           {delta > 0 ? `+${delta}` : delta}
         </span>
@@ -121,7 +121,7 @@ const KEYWORD_COLUMNS: Column[] = [
     label: 'Keyword',
     width: 'min-w-[200px]',
     render: (row) => (
-      <span className="block max-w-[280px] truncate font-medium text-[#EDE7DC]">
+      <span className="block max-w-[280px] truncate font-medium text-foreground">
         {String(row.keyword ?? '-')}
       </span>
     ),
@@ -142,7 +142,7 @@ const KEYWORD_COLUMNS: Column[] = [
     numeric: true,
     title: 'Average monthly searches',
     render: (row) => (
-      <span className="tabular-nums text-[#EDE7DC]">
+      <span className="tabular-nums text-foreground">
         {compactNumber(row.search_volume)}
       </span>
     ),
@@ -155,7 +155,7 @@ const KEYWORD_COLUMNS: Column[] = [
     // An estimate with three decimals ("136.314 visits") reads as false
     // precision, so it is rounded before formatting.
     render: (row) => (
-      <span className="tabular-nums text-[#D7D1C8]">
+      <span className="tabular-nums text-foreground">
         {compactNumber(
           typeof row.traffic === 'number' ? Math.round(row.traffic) : row.traffic,
         )}
@@ -168,7 +168,7 @@ const KEYWORD_COLUMNS: Column[] = [
     numeric: true,
     title: 'Where the top competitor ranks for the same keyword',
     render: (row) => (
-      <span className="tabular-nums text-[#9F9A92]">
+      <span className="tabular-nums text-muted-foreground">
         {typeof row.competitor_position === 'number' ? row.competitor_position : '-'}
       </span>
     ),
@@ -226,7 +226,7 @@ const KEYWORD_COLUMNS: Column[] = [
     numeric: true,
     title: 'Average cost per click',
     render: (row) => (
-      <span className="tabular-nums text-[#D7D1C8]">{currency(row.cpc)}</span>
+      <span className="tabular-nums text-foreground">{currency(row.cpc)}</span>
     ),
   },
   {
@@ -245,7 +245,7 @@ const KEYWORD_COLUMNS: Column[] = [
         <span className="flex items-center gap-1.5">
           <MeterBar value={value} />
           {typeof level === 'string' ? (
-            <span className="text-[10px] uppercase tracking-wide text-[#7D7870]">
+            <span className="text-[10px] uppercase tracking-wide text-subtle">
               {level}
             </span>
           ) : null}
@@ -265,7 +265,7 @@ const KEYWORD_COLUMNS: Column[] = [
         <span className="flex items-center gap-1.5">
           <MeterBar value={value} />
           {typeof level === 'string' ? (
-            <span className="text-[10px] uppercase tracking-wide text-[#7D7870]">
+            <span className="text-[10px] uppercase tracking-wide text-subtle">
               {level}
             </span>
           ) : null}
@@ -278,8 +278,8 @@ const KEYWORD_COLUMNS: Column[] = [
     label: 'Bid low',
     numeric: true,
     render: (row) => (
-      <span className="tabular-nums text-[#9F9A92]">
-        {currency(row.low_top_of_page_bid)}
+      <span className="tabular-nums text-muted-foreground">
+        {row.bid_currency === 'account currency' ? fullNumber(row.low_top_of_page_bid) : currency(row.low_top_of_page_bid)}
       </span>
     ),
   },
@@ -288,8 +288,8 @@ const KEYWORD_COLUMNS: Column[] = [
     label: 'Bid high',
     numeric: true,
     render: (row) => (
-      <span className="tabular-nums text-[#9F9A92]">
-        {currency(row.high_top_of_page_bid)}
+      <span className="tabular-nums text-muted-foreground">
+        {row.bid_currency === 'account currency' ? fullNumber(row.high_top_of_page_bid) : currency(row.high_top_of_page_bid)}
       </span>
     ),
   },
@@ -299,7 +299,7 @@ const KEYWORD_COLUMNS: Column[] = [
     numeric: true,
     title: 'Panel-derived search volume; present when clickstream is enabled',
     render: (row) => (
-      <span className="tabular-nums text-[#D7D1C8]">
+      <span className="tabular-nums text-foreground">
         {compactNumber(row.clickstream_search_volume)}
       </span>
     ),
@@ -310,7 +310,7 @@ const KEYWORD_COLUMNS: Column[] = [
     numeric: true,
     title: 'Average referring domains of the pages ranking for this keyword',
     render: (row) => (
-      <span className="tabular-nums text-[#D7D1C8]">
+      <span className="tabular-nums text-foreground">
         {compactNumber(row.referring_domains)}
       </span>
     ),
@@ -321,7 +321,7 @@ const KEYWORD_COLUMNS: Column[] = [
     numeric: true,
     title: 'Average backlinks of the pages ranking for this keyword',
     render: (row) => (
-      <span className="tabular-nums text-[#9F9A92]">
+      <span className="tabular-nums text-muted-foreground">
         {compactNumber(row.backlinks)}
       </span>
     ),
@@ -332,7 +332,7 @@ const KEYWORD_COLUMNS: Column[] = [
     numeric: true,
     title: 'Results the engine reports for this query',
     render: (row) => (
-      <span className="tabular-nums text-[#9F9A92]">
+      <span className="tabular-nums text-muted-foreground">
         {compactNumber(row.serp_results_count)}
       </span>
     ),
@@ -343,7 +343,7 @@ const KEYWORD_COLUMNS: Column[] = [
     numeric: true,
     title: 'Distance from the seed keyword in the related-keywords graph',
     render: (row) => (
-      <span className="tabular-nums text-[#9F9A92]">
+      <span className="tabular-nums text-muted-foreground">
         {fullNumber(row.depth)}
       </span>
     ),
@@ -355,7 +355,7 @@ const KEYWORD_COLUMNS: Column[] = [
  * about them, which left `text` and `views` behind the "more columns" toggle
  * while `id` and `platform` led the table.
  */
-function count(key: string, label: string, title: string, tone = 'text-[#EDE7DC]'): Column {
+function count(key: string, label: string, title: string, tone = 'text-foreground'): Column {
   return {
     key,
     label,
@@ -379,7 +379,7 @@ const SOCIAL_POST_COLUMNS: Column[] = [
       const url = typeof row.url === 'string' ? row.url : null;
       return url ? (
         <a
-          className="block max-w-[420px] truncate font-medium text-[#9FBEDE] transition hover:text-[#C3D8EF] hover:underline"
+          className="block max-w-[420px] truncate font-medium text-info transition hover:text-info/80 hover:underline"
           href={url}
           rel="noopener noreferrer"
           target="_blank"
@@ -388,7 +388,7 @@ const SOCIAL_POST_COLUMNS: Column[] = [
           {text}
         </a>
       ) : (
-        <span className="block max-w-[420px] truncate font-medium text-[#EDE7DC]" title={text}>
+        <span className="block max-w-[420px] truncate font-medium text-foreground" title={text}>
           {text}
         </span>
       );
@@ -402,7 +402,7 @@ const SOCIAL_POST_COLUMNS: Column[] = [
     render: (row) => {
       const value = typeof row.posted_at === 'string' ? new Date(row.posted_at) : null;
       return (
-        <span className="whitespace-nowrap tabular-nums text-[#9F9A92]">
+        <span className="whitespace-nowrap tabular-nums text-muted-foreground">
           {value && !Number.isNaN(value.getTime())
             ? value.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
             : '-'}
@@ -413,14 +413,14 @@ const SOCIAL_POST_COLUMNS: Column[] = [
   },
   count('views', 'Views', 'Views or plays the platform reports'),
   count('likes', 'Likes', 'Likes, hearts, favourites, upvotes or stars'),
-  count('comments', 'Comments', 'Comments or replies', 'text-[#D7D1C8]'),
-  count('shares', 'Shares', 'Shares, reposts, retweets or forks', 'text-[#D7D1C8]'),
-  count('saves', 'Saves', 'Saves, bookmarks or collects', 'text-[#9F9A92]'),
+  count('comments', 'Comments', 'Comments or replies', 'text-foreground'),
+  count('shares', 'Shares', 'Shares, reposts, retweets or forks', 'text-foreground'),
+  count('saves', 'Saves', 'Saves, bookmarks or collects', 'text-muted-foreground'),
   {
     key: 'media_type',
     label: 'Type',
     render: (row) => (
-      <span className="inline-flex items-center rounded-full border border-white/12 bg-white/5 px-2 py-0.5 text-[#9F9A92] text-[10px] uppercase tracking-wide">
+      <span className="inline-flex items-center rounded-full border border-foreground/12 bg-foreground/5 px-2 py-0.5 text-muted-foreground text-[10px] uppercase tracking-wide">
         {String(row.media_type ?? '-')}
       </span>
     ),
@@ -432,11 +432,11 @@ const SOCIAL_POST_COLUMNS: Column[] = [
     title: 'Video length',
     render: (row) => {
       const seconds = num(row.duration_seconds);
-      if (seconds === null) return <span className="text-[#5E5A54]">-</span>;
+      if (seconds === null) return <span className="text-faint">-</span>;
       const minutes = Math.floor(seconds / 60);
       const rest = Math.round(seconds % 60);
       return (
-        <span className="tabular-nums text-[#9F9A92]">
+        <span className="tabular-nums text-muted-foreground">
           {minutes > 0 ? `${minutes}:${String(rest).padStart(2, '0')}` : `${rest}s`}
         </span>
       );
@@ -446,7 +446,7 @@ const SOCIAL_POST_COLUMNS: Column[] = [
     key: 'hashtags',
     label: 'Hashtags',
     render: (row) => (
-      <span className="block max-w-[220px] truncate text-[#9F9A92]">
+      <span className="block max-w-[220px] truncate text-muted-foreground">
         {Array.isArray(row.hashtags) && row.hashtags.length > 0
           ? row.hashtags.map((tag) => `#${String(tag)}`).join(' ')
           : '-'}
@@ -527,7 +527,7 @@ export function resolveKeywordColumns(rows: Row[]): {
       key,
       label: labelize(key),
       render: (row) => (
-        <span className="block max-w-[220px] truncate text-[#9F9A92]">
+        <span className="block max-w-[220px] truncate text-muted-foreground">
           {genericCell(row[key])}
         </span>
       ),

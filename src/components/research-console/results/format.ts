@@ -102,6 +102,38 @@ export function orderedMonthly(value: unknown): number[] {
   return points.map((point) => point.volume);
 }
 
+export type MonthlySearchPoint = {
+  year: number;
+  month: number;
+  label: string;
+  volume: number | null;
+};
+
+/** Keep dates and unavailable volumes intact for the detailed monthly chart. */
+export function monthlySearchPoints(value: unknown): MonthlySearchPoint[] {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .filter(isRecord)
+    .flatMap((point): MonthlySearchPoint[] => {
+      const year = num(point.year);
+      const month = num(point.month);
+      if (
+        year === null || !Number.isInteger(year) || year < 1 || year > 9999 ||
+        month === null || !Number.isInteger(month) || month < 1 || month > 12
+      ) return [];
+
+      const volume = num(point.search_volume);
+      return [{
+        year,
+        month,
+        label: `${String(month).padStart(2, '0')}/${year}`,
+        volume: volume !== null && volume >= 0 ? volume : null,
+      }];
+    })
+    .sort((a, b) => a.year - b.year || a.month - b.month);
+}
+
 export function median(values: number[]): number | null {
   const sorted = values.filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
   if (sorted.length === 0) return null;

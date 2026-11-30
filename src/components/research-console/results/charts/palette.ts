@@ -57,15 +57,15 @@ export const ACCENT_RAMP = [
 
 export const CHART_INK = {
   /** Axis lines and gridlines. */
-  grid: 'rgba(255,255,255,0.07)',
-  axis: '#7D7870',
-  label: '#9F9A92',
-  strong: '#EDE7DC',
-  surface: '#1A1A19',
-  surfaceRaised: '#252524',
-  border: 'rgba(255,255,255,0.10)',
+  grid: 'var(--research-chart-grid)',
+  axis: 'var(--research-subtle)',
+  label: 'var(--muted-foreground)',
+  strong: 'var(--foreground)',
+  surface: 'var(--research-panel)',
+  surfaceRaised: 'var(--research-raised)',
+  border: 'var(--border)',
   /** The opportunity quadrant; matches the "Easiest wins" bars. */
-  sweetSpot: '#6FBF8B',
+  sweetSpot: 'var(--research-positive)',
 } as const;
 
 /**
@@ -92,8 +92,8 @@ export const SOCIAL_PLATFORM_COLORS: Record<string, string> = {
 };
 
 export const TREND_COLORS = {
-  up: '#6FBF8B',
-  down: '#E08A7A',
-  flat: '#9F9A92',
-  none: '#5E5A54',
+  up: 'var(--research-positive)',
+  down: 'var(--research-negative)',
+  flat: 'var(--muted-foreground)',
+  none: 'var(--research-faint)',
 } as const;

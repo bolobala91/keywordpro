@@ -20,11 +20,18 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
-type ProviderId = 'dataforseo';
+type ProviderId = 'dataforseo' | 'google_ads';
 
 type FieldId =
   | 'dataforseoLogin'
-  | 'dataforseoPassword';
+  | 'dataforseoPassword'
+  | 'googleAdsDeveloperToken'
+  | 'googleAdsClientId'
+  | 'googleAdsClientSecret'
+  | 'googleAdsRefreshToken'
+  | 'googleAdsCustomerId'
+  | 'googleAdsLoginCustomerId'
+  | 'googleAdsServiceAccountPath';
 
 type ProviderLink = {
   label: string;
@@ -39,7 +46,13 @@ type ProviderDef = {
   powers: string;
   /** The accent the console's charts use for this provider's data. */
   accent: string;
-  fields: { id: FieldId; label: string; placeholder: string }[];
+  fields: {
+    id: FieldId;
+    label: string;
+    placeholder: string;
+    /** One line under the input, for a field whose behaviour needs saying. */
+    hint?: string;
+  }[];
   links: ProviderLink[];
   /** Set to hold the provider behind "Coming soon". Fields stay read-only. */
   locked?: string;
@@ -75,10 +88,80 @@ const PROVIDERS: ProviderDef[] = [
       { label: 'Pricing', url: 'https://dataforseo.com/pricing', icon: 'pricing' },
     ],
   },
+  {
+    id: 'google_ads',
+    title: 'Google Keyword Planner',
+    powers:
+      'The original Google Ads Keyword Planner: average monthly searches, competition, and top-of-page bids, straight from the source.',
+    accent: '#7FA8D9',
+    fields: [
+      {
+        id: 'googleAdsDeveloperToken',
+        label: 'Developer token (optional, legacy)',
+        placeholder: 'Not required for Google Ads API access',
+        hint: 'API access is managed in your Google Cloud project.',
+      },
+      {
+        id: 'googleAdsCustomerId',
+        label: 'Customer ID',
+        placeholder: '123-456-7890',
+      },
+      {
+        id: 'googleAdsServiceAccountPath',
+        hint: 'Recommended. This account must also be added as a user inside the Google Ads account.',
+        label: 'Service account key file (path)',
+        placeholder: '/path/to/service-account.json',
+      },
+      {
+        id: 'googleAdsLoginCustomerId',
+        label: 'Manager account ID (optional)',
+        placeholder: 'Only when reaching the account through a manager',
+      },
+      {
+        hint: 'Ignored while a service account key file is set.',
+        id: 'googleAdsClientId',
+        label: 'OAuth client ID',
+        placeholder: 'Google Cloud console, alternative to the key file',
+      },
+      {
+        id: 'googleAdsClientSecret',
+        label: 'OAuth client secret',
+        placeholder: 'GOCSPX-...',
+      },
+      {
+        id: 'googleAdsRefreshToken',
+        hint: 'Or use the service account key file above, which takes precedence.',
+        label: 'Refresh token',
+        placeholder: 'From your OAuth consent flow',
+      },
+    ],
+    links: [
+      {
+        label: 'Google Cloud console',
+        url: 'https://console.cloud.google.com/apis/credentials',
+        icon: 'keys',
+      },
+      { label: 'API access', url: 'https://console.cloud.google.com/apis/api/googleads.googleapis.com/overview', icon: 'docs' },
+      {
+        label: 'Docs',
+        url: 'https://developers.google.com/google-ads/api/docs/keyword-planning/generate-keyword-ideas',
+        icon: 'docs',
+      },
+    ],
+  },
 ];
 
 const PROVIDER_FIELDS: Record<ProviderId, FieldId[]> = {
   dataforseo: ['dataforseoLogin', 'dataforseoPassword'],
+  google_ads: [
+    'googleAdsDeveloperToken',
+    'googleAdsCustomerId',
+    'googleAdsClientId',
+    'googleAdsClientSecret',
+    'googleAdsRefreshToken',
+    'googleAdsLoginCustomerId',
+    'googleAdsServiceAccountPath',
+  ],
 };
 
 const LINK_ICONS = {
@@ -203,7 +286,7 @@ export function ConnectionsView() {
   if (isLoading) {
     return (
       <div className="flex w-full items-center justify-center py-16">
-        <Loader2 className="size-4 animate-spin text-[#7D7870]" />
+        <Loader2 className="size-4 animate-spin text-subtle" />
       </div>
     );
   }
@@ -211,9 +294,15 @@ export function ConnectionsView() {
   return (
     <div className="grid w-full max-w-3xl gap-3">
       {PROVIDERS.map((provider) => {
-        const providerConfigured = PROVIDER_FIELDS[provider.id].every(
-          (field) => configured[field],
-        );
+        const providerConfigured = provider.id === 'google_ads'
+          ? Boolean(
+              configured.googleAdsCustomerId &&
+              (configured.googleAdsServiceAccountPath ||
+                (configured.googleAdsClientId &&
+                  configured.googleAdsClientSecret &&
+                  configured.googleAdsRefreshToken)),
+            )
+          : PROVIDER_FIELDS[provider.id].every((field) => configured[field]);
         const usingEnv = !providerConfigured && fromEnv[provider.id];
         const locked = provider.locked ?? null;
         const busy = savingProvider === provider.id;
@@ -224,7 +313,7 @@ export function ConnectionsView() {
           <section
             aria-label={provider.title}
             className={cn(
-              'group/provider relative min-w-0 overflow-hidden rounded-2xl border border-white/8 bg-[#1A1A19] transition',
+              'group/provider relative min-w-0 overflow-hidden rounded-2xl border border-foreground/8 bg-panel transition',
               locked && 'select-none',
             )}
             key={provider.id}
@@ -241,7 +330,7 @@ export function ConnectionsView() {
               <header className="grid gap-2">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-medium text-[#EDE7DC] text-sm">{provider.title}</h2>
+                    <h2 className="font-medium text-foreground text-sm">{provider.title}</h2>
                     {locked ? (
                       <Pill tone="muted">{locked}</Pill>
                     ) : providerConfigured ? (
@@ -256,7 +345,7 @@ export function ConnectionsView() {
                       </Pill>
                     )}
                   </div>
-                  <p className="mt-1 text-[#9F9A92] text-xs leading-5">{provider.powers}</p>
+                  <p className="mt-1 text-muted-foreground text-xs leading-5">{provider.powers}</p>
                 </div>
 
                 {/* Where the key comes from, what it does, what it costs: one
@@ -267,7 +356,7 @@ export function ConnectionsView() {
                     return (
                       <li key={link.url}>
                         <a
-                          className="inline-flex items-center gap-1 rounded-lg border border-white/8 bg-white/[0.03] px-2 py-1 text-[#9F9A92] text-[11px] transition hover:border-white/20 hover:text-[#EDE7DC]"
+                          className="inline-flex items-center gap-1 rounded-lg border border-foreground/8 bg-foreground/[0.03] px-2 py-1 text-muted-foreground text-[11px] transition hover:border-foreground/20 hover:text-foreground"
                           href={link.url}
                           rel="noopener noreferrer"
                           target="_blank"
@@ -290,12 +379,12 @@ export function ConnectionsView() {
               >
                 {provider.fields.map((field) => (
                   <label className="grid gap-1" key={field.id}>
-                    <span className="text-[#7D7870] text-[10px] uppercase tracking-[0.1em]">
+                    <span className="text-subtle text-[10px] uppercase tracking-[0.1em]">
                       {field.label}
                     </span>
                     <input
                       autoComplete="off"
-                      className="h-9 w-full rounded-lg border border-white/10 bg-[#151514] px-3 text-[#EDE7DC] text-sm outline-none transition placeholder:text-[#5E5A54] focus-visible:border-[#F2A65A]/60 focus-visible:ring-2 focus-visible:ring-[#F2A65A]/25 disabled:cursor-not-allowed"
+                      className="h-9 w-full rounded-lg border border-foreground/10 bg-panel px-3 text-foreground text-sm outline-none transition placeholder:text-faint focus-visible:border-research-accent/60 focus-visible:ring-2 focus-visible:ring-research-accent/25 disabled:cursor-not-allowed"
                       disabled={busy || locked !== null}
                       onChange={(event) =>
                         setValues((current) => ({
@@ -309,13 +398,18 @@ export function ConnectionsView() {
                       type="password"
                       value={values[field.id] ?? ''}
                     />
+                    {field.hint ? (
+                      <span className="text-faint text-[11px] leading-4">
+                        {field.hint}
+                      </span>
+                    ) : null}
                   </label>
                 ))}
               </div>
 
               <footer className="mt-4 flex flex-wrap items-center gap-2">
                 <button
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-3 text-[#D7D1C8] text-xs transition hover:border-white/20 hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-foreground/10 bg-foreground/[0.03] px-3 text-foreground text-xs transition hover:border-foreground/20 hover:bg-foreground/[0.06] disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={testing || locked !== null}
                   onClick={() => handleTest(provider)}
                   type="button"
@@ -328,7 +422,7 @@ export function ConnectionsView() {
                   <span
                     className={cn(
                       'inline-flex min-w-0 items-center gap-1.5 text-xs',
-                      outcome.ok ? 'text-[#6FBF8B]' : 'text-[#E08A7A]',
+                      outcome.ok ? 'text-positive' : 'text-negative',
                     )}
                     role="status"
                   >
@@ -344,7 +438,7 @@ export function ConnectionsView() {
                 <div className="ml-auto flex items-center gap-2">
                   {providerConfigured && !locked ? (
                     <button
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[#7D7870] text-xs transition hover:bg-white/[0.04] hover:text-[#E08A7A] disabled:opacity-50"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-subtle text-xs transition hover:bg-foreground/[0.04] hover:text-negative disabled:opacity-50"
                       disabled={busy}
                       onClick={() => handleClear(provider)}
                       type="button"
@@ -354,7 +448,7 @@ export function ConnectionsView() {
                     </button>
                   ) : null}
                   <button
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#F2A65A] px-3.5 font-medium text-[#171512] text-xs transition hover:bg-[#F5B673] disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-research-accent px-3.5 font-medium text-on-selected text-xs transition hover:bg-research-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
                     disabled={busy || locked !== null}
                     onClick={() => handleSave(provider)}
                     type="button"
@@ -369,7 +463,7 @@ export function ConnectionsView() {
             {locked ? (
               <span
                 aria-hidden
-                className="pointer-events-none absolute top-3 right-3 rounded-lg border border-white/10 bg-[#252524] px-2.5 py-1 text-[#EDE7DC] text-[11px] opacity-0 shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-opacity duration-150 group-hover/provider:opacity-100"
+                className="pointer-events-none absolute top-3 right-3 rounded-lg border border-foreground/10 bg-raised px-2.5 py-1 text-foreground text-[11px] opacity-0 shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-opacity duration-150 group-hover/provider:opacity-100"
               >
                 {locked}
               </span>
@@ -378,23 +472,23 @@ export function ConnectionsView() {
         );
       })}
 
-      <p className="px-1 text-[#5E5A54] text-[11px] leading-5">
+      <p className="px-1 text-faint text-[11px] leading-5">
         Keys are encrypted at rest and never sent back to the browser. An empty
-        field falls back to the matching variable in <code className="text-[#7D7870]">.env</code>.
+        field falls back to the matching variable in <code className="text-subtle">.env</code>.
       </p>
 
       <section
         aria-labelledby="community-heading"
-        className="mt-3 rounded-2xl border border-white/8 bg-[#1A1A19] p-4 sm:p-5"
+        className="mt-3 rounded-2xl border border-foreground/8 bg-panel p-4 sm:p-5"
       >
         <div>
           <h2
-            className="font-medium text-[#EDE7DC] text-sm"
+            className="font-medium text-foreground text-sm"
             id="community-heading"
           >
             Join the community
           </h2>
-          <p className="mt-1 text-[#9F9A92] text-xs leading-5">
+          <p className="mt-1 text-muted-foreground text-xs leading-5">
             Connect with AI marketers, share what you learn, and get support.
           </p>
         </div>
@@ -403,7 +497,7 @@ export function ConnectionsView() {
           {COMMUNITIES.map((community) => (
             <a
               aria-label={`Join ${community.title}, ${community.tier}`}
-              className="group/community flex min-w-0 items-center gap-3 rounded-xl border border-white/8 bg-white/[0.025] p-3 transition hover:border-white/18 hover:bg-white/[0.055] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2A65A]/55"
+              className="group/community flex min-w-0 items-center gap-3 rounded-xl border border-foreground/8 bg-foreground/[0.025] p-3 transition hover:border-foreground/18 hover:bg-foreground/[0.055] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-research-accent/55"
               href={community.url}
               key={community.url}
               rel="noopener noreferrer"
@@ -411,14 +505,14 @@ export function ConnectionsView() {
             >
               <CommunityMark colors={community.colors} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium text-[#EDE7DC] text-sm">
+                <span className="block truncate font-medium text-foreground text-sm">
                   {community.title}
                 </span>
-                <span className="mt-0.5 block text-[#7D7870] text-xs">
+                <span className="mt-0.5 block text-subtle text-xs">
                   {community.tier}
                 </span>
               </span>
-              <ExternalLink className="size-3.5 shrink-0 text-[#5E5A54] transition group-hover/community:text-[#F2A65A]" />
+              <ExternalLink className="size-3.5 shrink-0 text-faint transition group-hover/community:text-research-accent" />
             </a>
           ))}
         </div>
@@ -437,7 +531,7 @@ function CommunityMark({
   return (
     <span
       aria-hidden
-      className="flex size-10 shrink-0 items-end justify-center gap-1 rounded-xl border border-white/8 bg-[#101010] px-2 pb-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+      className="flex size-10 shrink-0 items-end justify-center gap-1 rounded-xl border border-foreground/8 bg-[#101010] px-2 pb-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
     >
       {colors.map((color, index) => (
         <span
@@ -460,10 +554,10 @@ function Pill({
   tone: 'good' | 'warn' | 'info' | 'muted';
 }) {
   const tones = {
-    good: 'border-[#6FBF8B]/35 bg-[#6FBF8B]/10 text-[#6FBF8B]',
-    warn: 'border-[#E8B673]/35 bg-[#E8B673]/10 text-[#E8B673]',
-    info: 'border-[#7FA8D9]/35 bg-[#7FA8D9]/10 text-[#7FA8D9]',
-    muted: 'border-white/12 bg-white/[0.04] text-[#9F9A92]',
+    good: 'border-positive/35 bg-positive/10 text-positive',
+    warn: 'border-warning/35 bg-warning/10 text-warning',
+    info: 'border-info/35 bg-info/10 text-info',
+    muted: 'border-foreground/12 bg-foreground/[0.04] text-muted-foreground',
   };
   return (
     <span

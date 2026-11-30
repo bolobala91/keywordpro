@@ -1,3 +1,5 @@
+import type { GoogleAdsResearchOptions } from './google-ads-research';
+
 export type ResearchTab =
   | 'keywords'
   | 'serp'
@@ -23,7 +25,7 @@ export type ResearchSessionStatus = 'running' | 'completed' | 'failed';
 
 export type ResearchSource = 'live' | 'mock' | 'hybrid';
 
-export type ResearchProvider = 'dataforseo';
+export type ResearchProvider = 'dataforseo' | 'google_ads';
 
 export type ResearchSourceScope =
   | 'keywords'
@@ -54,6 +56,8 @@ export interface ResearchEndpointSelection {
   format: ResearchOutputFormat;
   category: ResearchCategory;
   options: ResearchEndpointOptions;
+  keywordDiscovery?: boolean;
+  googleAds?: GoogleAdsResearchOptions & { keywordText?: string };
 }
 
 export interface ResearchFilters {

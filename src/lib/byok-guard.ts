@@ -1,7 +1,7 @@
 export const BYOK_KEYS_REQUIRED_CODE = 'BYOK_KEYS_REQUIRED';
 const BYOK_KEYS_REQUIRED_PREFIX = `[${BYOK_KEYS_REQUIRED_CODE}]`;
 
-export type ByokProvider = 'dataforseo';
+export type ByokProvider = 'dataforseo' | 'google_ads';
 
 export class ByokKeysRequiredError extends Error {
   readonly code = BYOK_KEYS_REQUIRED_CODE;
